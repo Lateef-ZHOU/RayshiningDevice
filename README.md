@@ -81,7 +81,7 @@ UDP 的一个数据报就是一个 WHLS 主体：地址、命令、脉宽号、�
 
 ## 构建与测试
 
-需要 CMake >= 3.28、C++20、Qt 6.11.2（Core/Qml/Quick/GuiPrivate/ShaderTools）、libserialport >= 0.1.1、libpcap >= 1.10.0（Windows 使用兼容 Npcap）和 Boost.CircularBuffer。默认从 HandleCore 远端拉取固定提交 `3470a1d9f3826f4a666b0e53c29c001f0901fbbd`，启用 Serial/Pcap；DeviceCore 固定 `b392e3fec0461ca9412a71f9f49a2a61a0516df0`。界面复用 UICore/ChartCore；当前八通道图表尚未推送，ChartCore 从相邻本地 Git 仓库按完整提交 fa8eb354ba7c216ec4827ea7dfd52d01494d3a19 获取；发布后再切回远端，也可用 `FETCHCONTENT_SOURCE_DIR_LIDAR_CHARTCORE` 指向开发目录。上层已提供目标时直接复用，不依赖 TaskCore。
+需要 CMake >= 3.28、C++20、Qt 6.11.2（Core/Qml/Quick/GuiPrivate/ShaderTools）、libserialport >= 0.1.1、libpcap >= 1.10.0（Windows 使用兼容 Npcap）和 Boost.CircularBuffer。默认从 HandleCore 远端拉取固定提交 `3470a1d9f3826f4a666b0e53c29c001f0901fbbd`，启用 Serial/Pcap；DeviceCore 固定 `b392e3fec0461ca9412a71f9f49a2a61a0516df0`。界面复用 UICore/ChartCore；当前八通道图表尚未推送，ChartCore 从相邻本地 Git 仓库按完整提交 fa8eb354ba7c216ec4827ea7dfd52d01494d3a19 获取；发布后再切回远端，也可用 `FETCHCONTENT_SOURCE_DIR_LIDAR_CHARTCORE` 指向开发目录。上层已提供目标时直接复用，不依赖 FamilyCore。
 
 Boost 优先复用上层已有的 `Boost::circular_buffer` 目标，或查找已安装的 Boost >= 1.88 CMake 包；否则自动下载 Boost 1.88.0 官方 CMake 归档，并核验 SHA256。仅启用 CircularBuffer 及其必要的头文件依赖，不编译其他 Boost 库、不增加运行时动态库。首次自动下载约 100 MB；离线构建可通过 `FETCHCONTENT_SOURCE_DIR_BOOST` 指向已解压的同版 CMake 归档。
 
