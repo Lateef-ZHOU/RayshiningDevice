@@ -1,5 +1,6 @@
 #pragma once
 #include <functional>
+#include <span>
 #include <algorithm>
 #include <boost/circular_buffer.hpp>
 #include <HandleBase.h>
@@ -10,10 +11,10 @@ namespace Rayshining {
 class Framer
 {
 public:
-    void feed(const QByteArray &chunk, const RxTime at, const std::function<void(const QByteArray &, RxTime)> &deliver)
+    void feed(std::span<const unsigned char> chunk, const RxTime at, const std::function<void(std::span<const unsigned char>, RxTime)> &deliver)
     {
-        for (const char byte : chunk) {
-            bytes_.push_back(byte);
+        for (const unsigned char byte : chunk) {
+            bytes_.push_back(static_cast<char>(byte));
             while (bytes_.size() >= HeaderSize) {
                 if (bytes_[0] != 'W' || bytes_[1] != 'H' || bytes_[2] != 'L' || bytes_[3] != 'S') {
                     bytes_.pop_front();
@@ -30,7 +31,9 @@ public:
                 QByteArray body(static_cast<qsizetype>(bodySize), Qt::Uninitialized);
                 std::copy_n(bytes_.begin() + FrameHeadSize, bodySize, body.data());
                 bytes_.erase_begin(total);
-                deliver(body, at); // 只复制地址至数据末尾；自有字节，不借出环形数组。
+                // 只复制地址至数据末尾；回调同步借用本次自有连续缓冲，不借出环形数组。
+                deliver({reinterpret_cast<const unsigned char *>(body.constData()),
+                         static_cast<std::size_t>(body.size())}, at);
             }
         }
     }

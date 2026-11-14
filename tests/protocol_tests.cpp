@@ -14,6 +14,12 @@ static std::vector<unsigned char> sendBytes(const QByteArray &bytes)
             reinterpret_cast<const unsigned char *>(bytes.constData()) + bytes.size()};
 }
 
+// 仅用于本次同步 feed 表达式；不延长 Qt 测试输入的生命周期。
+static std::span<const unsigned char> rxBytes(const QByteArray &bytes)
+{
+    return {reinterpret_cast<const unsigned char *>(bytes.constData()), static_cast<std::size_t>(bytes.size())};
+}
+
 namespace {
 int checks = 0;
 void require(bool ok, const char *message)
@@ -28,8 +34,8 @@ struct Receiver {
     RxTime last{};
     void feed(const QByteArray &data, RxTime at = {})
     {
-        framer.feed(data, at, [this](const QByteArray &body, RxTime time) {
-            bodies.push_back(body); last = time;
+        framer.feed(rxBytes(data), at, [this](std::span<const unsigned char> body, RxTime time) {
+            bodies.emplace_back(reinterpret_cast<const char *>(body.data()), static_cast<qsizetype>(body.size())); last = time;
         });
     }
 };
