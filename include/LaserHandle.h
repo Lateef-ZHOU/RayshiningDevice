@@ -7,7 +7,7 @@
 #include "LaserProtocol.h"
 
 namespace Rayshining {
-class LaserHandle : public SerialHandle
+class LaserHandle : public SerialHandle<MinFrameSize / 2>
 {
     Q_OBJECT
 public:
@@ -27,10 +27,11 @@ Q_SIGNALS:
     void logMessage(const std::string &text) const final;
 
 protected:
-    // 每次只接收一个新字节，最多返回一帧；重同步后的其他完整帧等下次新字节。
+    // 每块最多半个最小帧，至多返回一帧；长坏帧重同步后的积压等下一块非空输入。
     [[nodiscard]] RXRuling onRX(std::span<const unsigned char> view, RxTime at, std::shared_ptr<SerialConn>) override
     {
-        bytes_.push_back(static_cast<char>(view.front()));
+        for (const auto byte : view)
+            bytes_.push_back(static_cast<char>(byte));
         while (bytes_.size() >= HeaderSize) {
             if (bytes_[0] != 'W' || bytes_[1] != 'H' || bytes_[2] != 'L' || bytes_[3] != 'S') {
                 bytes_.pop_front();
@@ -69,7 +70,8 @@ private:
     }
 
     // 仅收包线程使用；body_ 让 RXRuling 的连续字节活到同步上传结束。
-    boost::circular_buffer<char> bytes_{MaxFrameSize};
+    // 先追加整块再解析；为最大候选的最后一块多留上限减一，避免覆盖未校验的帧头。
+    boost::circular_buffer<char> bytes_{MaxFrameSize + MinFrameSize / 2 - 1};
     QByteArray body_;
 
     [[nodiscard]] TXRuling onTX(std::span<const unsigned char> view, std::shared_ptr<SerialConn>) const override

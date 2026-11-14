@@ -30,7 +30,7 @@ void require(bool ok, const char *message)
 }
 QByteArray hex(const char *s) { return QByteArray::fromHex(s); }
 struct Receiver {
-    SerialRxProbe<Rayshining::LaserHandle> receiver;
+    SerialRxProbe<Rayshining::LaserHandle, Rayshining::MinFrameSize / 2> receiver;
     std::vector<QByteArray> bodies;
     RxTime last{};
     void feed(const QByteArray &data, RxTime at = {})
@@ -98,16 +98,34 @@ int main(int argc, char **argv)
     auto nested = encode(makeBody(0, 0xb1, 0, good)); nested[nested.size()-1] = 0;
     Receiver inner; inner.feed(nested);
     require(inner.bodies == std::vector<QByteArray>{goodBody}, "bad outer frame preserves inner frame");
-    auto blocked = encode(makeBody(0, 0xb1, 0, good + good));
+    // 从空缓冲起步：54 字节假长候选罩住三份独立的最短帧，直到末尾才能否定候选。
+    auto blocked = encode(makeBody(0, 0xb1, 0, good + good + good + QByteArray(2, 'x')));
     blocked[blocked.size()-1] = 0;
+    require(blocked.size() == 54, "long bad candidate fixture size");
     Receiver pending;
-    pending.feed(blocked);
-    require(pending.bodies == std::vector<QByteArray>{goodBody}, "one new byte must release at most one frame");
+    pending.feed(blocked.first(48));
+    require(pending.bodies.empty(), "unverified long candidate must wait for its declared end");
+    pending.feed(blocked.sliced(48));
+    require(pending.bodies == std::vector<QByteArray>{goodBody}, "one RX chunk must release at most one frame");
     pending.feed({});
     require(pending.bodies.size() == 1, "empty input must not drain a buffered frame");
-    pending.feed("x", RxTime{std::chrono::seconds(42)});
-    require(pending.bodies == std::vector<QByteArray>{goodBody, goodBody}, "next byte must release pending valid frame");
+    pending.feed("xxxxxx", RxTime{std::chrono::seconds(42)});
+    require(pending.bodies == std::vector<QByteArray>{goodBody, goodBody}, "six new bytes provide one delivery opportunity");
     require(pending.last == RxTime{std::chrono::seconds(42)}, "pending frame uses triggering read time");
+    pending.feed({});
+    require(pending.bodies.size() == 2, "last buffered frame waits when input stops");
+    pending.feed("x");
+    require(pending.bodies == std::vector<QByteArray>{goodBody, goodBody, goodBody}, "later nonempty chunk releases last buffered frame");
+
+    SerialRxProbe<LaserHandle, 1> bytewise;
+    std::vector<QByteArray> bytewiseBodies;
+    const auto recordBytewise = [&](std::span<const unsigned char> body, RxTime) {
+        bytewiseBodies.emplace_back(reinterpret_cast<const char *>(body.data()), static_cast<qsizetype>(body.size()));
+    };
+    bytewise.feed(rxBytes(blocked), {}, recordBytewise);
+    require(bytewiseBodies.size() == 1, "single-byte input also leaves frames after long-candidate rejection");
+    bytewise.feed(rxBytes("xxxxxx"), {}, recordBytewise);
+    require(bytewiseBodies.size() == 3, "single-byte input clears the same backlog sooner");
 
     const auto special = encode(makeBody(1, 0xb1, 5, QByteArray("WHLS\x55WHLS\x55", 10)));
     Receiver embedded; embedded.feed(special);
@@ -121,6 +139,12 @@ int main(int argc, char **argv)
     wrap.feed(maximum + good + maximum);
     const auto maximumBody = hex("0001b100ffff") + QByteArray(static_cast<qsizetype>(MaxDataSize), '\x55');
     require(wrap.bodies == std::vector<QByteArray>{maximumBody, goodBody, maximumBody}, "ring wrap and maximum frames");
+    Receiver boundary;
+    boundary.feed(maximum.first(maximum.size() - 1));
+    boundary.feed(maximum.last(1) + good.first(5));
+    require(boundary.bodies == std::vector<QByteArray>{maximumBody}, "six-byte append must not overwrite maximum candidate head");
+    boundary.feed(good.sliced(5));
+    require(boundary.bodies == std::vector<QByteArray>{maximumBody, goodBody}, "chunk tail must preserve next partial header");
     require(encode(makeBody(0, 0x31, 0, QByteArray(65536, 'x'))).isEmpty(), "oversize payload rejected");
     require(!validFrame(good + good), "validFrame rejects trailing frame");
     auto lengthBad = good; lengthBad[9] = 1;
