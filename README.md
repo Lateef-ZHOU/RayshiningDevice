@@ -1,3 +1,10 @@
+## 2026-11-15：网卡列表接入 vector（用户定）
+
+UDP 官邸直接缓存 const std::vector<NetworkInterfaceInfo>；拒绝负下标后按 size_t 比较和访问。选项顺序、首次枚举、字符串边界与连接行为保持，不增加转换列表。
+
+验证：Windows Release、公开头和 CTest 9/9 通过，保留非法网卡下标拒收与 QML 验证；主程序构建及 8 秒冒烟通过。证据见相邻主程序 build/pcap-vector-RayshiningDevice-*.log；不推送。
+
+
 ## 2026-11-15：UDP 网卡信息适配（用户定）
 
 LaserUdpDevice 接入标准字符串网卡信息，只在 QML 选项边界将 UTF-8 名称与描述转为 QString；pcap 标识原样进入连接参数。串口元数据仍按其本地编码显示，两种来源不混用转换规则。协议、收发、重连与关闭保持，不推送。
