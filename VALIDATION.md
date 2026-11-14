@@ -1,3 +1,7 @@
+## 2026-11-14：发送裁决所有权与收发 span（用户定）
+
+适配拥有型 TXRuling 与只读 span 收发口。Windows Release 独立构建及 CTest 9/9 通过；原输入寿命、排队所有权和协议字节回归通过。日志：相邻主程序 build/wire-RayshiningDevice-{build,test}.log。重连、关闭与业务时序保持，仅本地提交，不推送；不涉及实物测试。
+
 # 验证记录
 
 ## 2026-11-09：关光移到后端 AboutToRelease（用户定）

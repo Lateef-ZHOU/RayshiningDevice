@@ -1,3 +1,7 @@
+## 2026-11-14：Handle 收发边界
+
+激光串口 onRX/onTX 改收只读 span，encode 生成的完整报文在返回前复制进 TXRuling 的 vector。协议编解码和 onData 的 Qt 边界保持，局部封装缓冲不向外借出。 发送顺序、重连和关闭不变；本轮不部署硬件、不推送。统一契约见 HandleCore/docs/reference.md。
+
 ## 2026-11-14：适配只读发送视图
 
 命令主体在当前调用的局部变量中构造，再以只读 span 同步交 Handle。查询、出光、关光和模式切换行为不变；协议和串口测试使用相同借用入口。
@@ -12,7 +16,7 @@ Windows build-rxspan 增量构建及 CTest 9/9（含 QML）通过，日志 sends
 
 验证：Windows Release 构建、独立头和 CTest 9/9（包含实际 QML 页面、串口与 UDP）通过，证据 build-rxspan/logstring-all-{build,test}.log；Linux 桥接器使用本 Handle 的构建与受控转发验证通过，无实物出光操作。
 
-## 2026-11-14：适配 TXRuling 只读 span（用户定）
+## 历史：2026-11-14 TXRuling 只读 span（已被上方拥有型裁决取代）
 
 激光器封装结果写回 send 的局部缓冲，再返回只读 span，不借用 onTX 局部产物。 重连和关闭保持，与本地 HandleCore 同批使用，暂不推送。
 

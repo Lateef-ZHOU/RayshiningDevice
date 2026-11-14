@@ -25,20 +25,20 @@ Q_SIGNALS:
     void logMessage(const std::string &text) const final;
 
 private:
-    [[nodiscard]] RXRuling onRX(const QByteArray &body, RxTime at, std::shared_ptr<SerialConn<Framer>>) override
+    [[nodiscard]] RXRuling onRX(std::span<const unsigned char> view, RxTime at, std::shared_ptr<SerialConn<Framer>>) override
     {
-        return {{reinterpret_cast<const unsigned char *>(body.constData()),
-                 static_cast<std::size_t>(body.size())}, RXRuling::Decode, at}; // 已校验并去掉外层帧头尾；语义解析归官邸 onStream。
+        return {view, RXRuling::Decode, at}; // 已校验并去掉外层帧头尾；语义解析归官邸 onStream。
     }
-    [[nodiscard]] TXRuling onTX(QByteArray &body, std::shared_ptr<SerialConn<Framer>>) const override
+    [[nodiscard]] TXRuling onTX(std::span<const unsigned char> view, std::shared_ptr<SerialConn<Framer>>) const override
     {
-        body = encode(body);
+        const auto body = encode(QByteArray::fromRawData(reinterpret_cast<const char *>(view.data()),
+                                                       static_cast<qsizetype>(view.size())));
         if (body.isEmpty()) {
             Q_EMIT logMessage("激光器指令主体长度错误，未发送");
             return {};
         }
         return {{reinterpret_cast<const unsigned char *>(body.constData()),
-                 static_cast<std::size_t>(body.size())}, TXRuling::Encode};
+                 reinterpret_cast<const unsigned char *>(body.constData()) + body.size()}, TXRuling::Encode};
     }
 };
 }
