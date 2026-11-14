@@ -195,8 +195,10 @@ private:
         }
         return std::nullopt;
     }
-    void onData(const QByteArray &body, RxTime at) final
+    void onData(std::span<const unsigned char> bytes, RxTime at) final
     {
+        const auto body = QByteArray::fromRawData(reinterpret_cast<const char *>(bytes.data()),
+                                                static_cast<qsizetype>(bytes.size()));
         // 串口 Handle 或板端桥接器已处理外层帧；两路都解释同一主体。
         constexpr qsizetype metadataSize = HeaderSize - FrameHeadSize;
         if (body.size() < metadataSize || body.size() != metadataSize + readBe16(body[4], body[5])) {

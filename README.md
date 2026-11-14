@@ -1,6 +1,10 @@
+## 2026-11-14：接入只读上传视图
+
+onData(std::span<const unsigned char>, RxTime) 在收包线程同步借用字节，视图本身不保活。HandleBase 不再包含或构造 QByteArray；Decode 直接交出 RXRuling 的视图。Device/具体设备仅在现有 Qt 解析入口构造零拷贝适配，异步使用必须先取得字节所有权。发送、重连、关闭与取消链不变。 本轮不推送。
+
 ## 2026-11-14：Handle 收发边界
 
-激光串口 onRX/onTX 改收只读 span，encode 生成的完整报文在返回前复制进 TXRuling 的 vector。协议编解码和 onData 的 Qt 边界保持，局部封装缓冲不向外借出。 发送顺序、重连和关闭不变；本轮不部署硬件、不推送。统一契约见 HandleCore/docs/reference.md。
+激光串口 onRX/onTX 改收只读 span，encode 生成的完整报文在返回前复制进 TXRuling 的 vector。协议编解码的 Qt 边界保持，onData 使用只读 span，局部封装缓冲不向外借出。 发送顺序、重连和关闭不变；本轮不部署硬件、不推送。统一契约见 HandleCore/docs/reference.md。
 
 ## 2026-11-14：适配只读发送视图
 
@@ -24,7 +28,7 @@ Windows build-rxspan 的 serial-delivery 1/1 通过；Linux Bridge 转发通过�
 
 ## 2026-11-14：只读 span 接收裁决（用户定）
 
-2026-11-14 接收裁决适配：onRX 返回 `std::span<const unsigned char>` 借用接收数据，onData 同步接收零拷贝 QByteArray 视图。留存或异步投递前必须复制取得字节所有权，不能仅浅拷贝视图。协议、重连和关闭逻辑不变；与本地 HandleCore 同批使用，尚未推送。
+2026-11-14 接收裁决适配：onRX 返回 `std::span<const unsigned char>` 借用接收数据，onData 同步借用只读 span，现有 Qt 解析器在消费处零拷贝适配。留存或异步投递前必须复制取得字节所有权，不能仅浅拷贝视图。协议、重连和关闭逻辑不变；与本地 HandleCore 同批使用，尚未推送。
 
 Windows/MSVC：build-rxspan 的 serial-delivery-tests 构建及专项 1/1 通过。验证日志为相应构建目录下 rxspan-build.log / rxspan-test.log（Linux 使用上述命名）。
 
