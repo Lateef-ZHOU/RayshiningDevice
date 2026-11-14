@@ -1,4 +1,5 @@
 #pragma once
+#include <string>
 #include <memory>
 #include <SerialHandle.h>
 #include "Framer.h"
@@ -21,7 +22,7 @@ public:
 
 Q_SIGNALS:
     void connectionChanged(HandleCore::ResourcePhase connected) override;
-    void logMessage(const QString &text) const final;
+    void logMessage(const std::string &text) const final;
 
 private:
     [[nodiscard]] RXRuling onRX(const QByteArray &body, RxTime at, std::shared_ptr<SerialConn<Framer>>) override
@@ -33,7 +34,7 @@ private:
     {
         body = encode(body);
         if (body.isEmpty()) {
-            Q_EMIT logMessage(QStringLiteral("激光器指令主体长度错误，未发送"));
+            Q_EMIT logMessage("激光器指令主体长度错误，未发送");
             return {};
         }
         return {{reinterpret_cast<const unsigned char *>(body.constData()),

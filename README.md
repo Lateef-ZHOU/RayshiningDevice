@@ -1,3 +1,11 @@
+## 2026-11-14：UTF-8 日志接口（用户定）
+
+串口 Handle、设备和网口设备的日志统一为 UTF-8 std::string，寄存器错误使用 std::format 保留 8 位小写十六进制。QML 沿用原接线，由 UICore 转换为显示文字；不新增官邸日志转发。命令、关光、状态和生命周期保持。
+
+需要支持 C++20 std::format 的标准库。本轮仅本地修改与验证，不推送。
+
+验证：Windows Release 构建、独立头和 CTest 9/9（包含实际 QML 页面、串口与 UDP）通过，证据 build-rxspan/logstring-all-{build,test}.log；Linux 桥接器使用本 Handle 的构建与受控转发验证通过，无实物出光操作。
+
 ## 2026-11-14：适配 TXRuling 只读 span（用户定）
 
 激光器封装结果写回 send 的局部缓冲，再返回只读 span，不借用 onTX 局部产物。 重连和关闭保持，与本地 HandleCore 同批使用，暂不推送。

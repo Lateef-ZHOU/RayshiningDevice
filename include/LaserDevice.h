@@ -1,4 +1,5 @@
 #pragma once
+#include <format>
 #include <algorithm>
 #include <array>
 #include <bit>
@@ -110,19 +111,19 @@ public:
     {
         if ((module != Module::Seed && module != Module::Amplifier) || width < 0 || width > 5
             || addresses.isEmpty() || addresses.size() > static_cast<qsizetype>(MaxDataSize / 4)) {
-            Q_EMIT this->logMessage(QStringLiteral("激光器查询参数无效，未发送"));
+            Q_EMIT this->logMessage("激光器查询参数无效，未发送");
             return false;
         }
         QByteArray data(addresses.size() * 4, Qt::Uninitialized);
         for (qsizetype i = 0; i < addresses.size(); ++i) {
             if (!format(addresses[i])) {
-                Q_EMIT this->logMessage(QStringLiteral("激光器查询包含未定义寄存器，未发送"));
+                Q_EMIT this->logMessage("激光器查询包含未定义寄存器，未发送");
                 return false;
             }
             qToLittleEndian<quint32>(static_cast<quint32>(addresses[i]), data.data() + i * 4);
         }
         if (!this->canEngage({})) {
-            Q_EMIT this->logMessage(QStringLiteral("设备未连接或正被占用，激光器查询未发送"));
+            Q_EMIT this->logMessage("设备未连接或正被占用，激光器查询未发送");
             return false;
         }
         return HandleT::send(makeBody(static_cast<quint16>(module), static_cast<quint8>(Command::Read), static_cast<quint8>(width), data));
@@ -131,7 +132,7 @@ public:
     bool startEmission(Module module, int width, int frequencyKhz, int powerPercent, int widthNs)
     {
         if (frequencyKhz <= 0 || powerPercent < 0 || powerPercent > 100 || widthNs <= 0 || widthNs > 0x00ffffff) {
-            Q_EMIT this->logMessage(QStringLiteral("出光参数无效，未发送"));
+            Q_EMIT this->logMessage("出光参数无效，未发送");
             return false;
         }
         QByteArray data(12, '\0');
@@ -157,11 +158,11 @@ private:
     [[nodiscard]] bool sendCommand(Module module, Command command, int width, const QByteArray &data)
     {
         if ((module != Module::Seed && module != Module::Amplifier) || width < 0 || width > 5) {
-            Q_EMIT this->logMessage(QStringLiteral("激光器目标模块或脉宽号无效，未发送"));
+            Q_EMIT this->logMessage("激光器目标模块或脉宽号无效，未发送");
             return false;
         }
         if (!this->canEngage({})) {
-            Q_EMIT this->logMessage(QStringLiteral("激光器未连接或正被占用，命令未发送"));
+            Q_EMIT this->logMessage("激光器未连接或正被占用，命令未发送");
             return false;
         }
         return HandleT::send(makeBody(static_cast<quint16>(module), static_cast<quint8>(command), static_cast<quint8>(width), data));
@@ -195,37 +196,37 @@ private:
         // 串口 Handle 或板端桥接器已处理外层帧；两路都解释同一主体。
         constexpr qsizetype metadataSize = HeaderSize - FrameHeadSize;
         if (body.size() < metadataSize || body.size() != metadataSize + readBe16(body[4], body[5])) {
-            Q_EMIT this->logMessage(QStringLiteral("激光器回包主体长度不符"));
+            Q_EMIT this->logMessage("激光器回包主体长度不符");
             return;
         }
         const auto module = static_cast<Module>(readBe16(body[0], body[1]));
         if (module != Module::Seed && module != Module::Amplifier) {
-            Q_EMIT this->logMessage(QStringLiteral("激光器回包模块地址未定义"));
+            Q_EMIT this->logMessage("激光器回包模块地址未定义");
             return;
         }
         const auto command = static_cast<Command>(static_cast<quint8>(body[2]));
         const auto width = static_cast<quint8>(body[3]);
         if (width > 5) {
-            Q_EMIT this->logMessage(QStringLiteral("激光器回包脉宽号超出 0..5"));
+            Q_EMIT this->logMessage("激光器回包脉宽号超出 0..5");
             return;
         }
         Reply reply{module, command, width, {}};
         switch (command) {
         case Command::ModeReply: case Command::ChannelReply:
             if (module != Module::Seed || width != 0) {
-                Q_EMIT this->logMessage(QStringLiteral("激光器模式/光开关确认的地址与脉宽号必须为 0"));
+                Q_EMIT this->logMessage("激光器模式/光开关确认的地址与脉宽号必须为 0");
                 return;
             }
             [[fallthrough]];
         case Command::EmitReply: case Command::StopReply:
             if (body.size() != metadataSize) {
-                Q_EMIT this->logMessage(QStringLiteral("激光器命令确认不应携带数据"));
+                Q_EMIT this->logMessage("激光器命令确认不应携带数据");
                 return;
             }
             break;
         case Command::ReadReply: {
             if (body.size() == metadataSize || (body.size() - metadataSize) % 8 != 0) {
-                Q_EMIT this->logMessage(QStringLiteral("激光器读取回包必须包含完整的 8 字节寄存器记录"));
+                Q_EMIT this->logMessage("激光器读取回包必须包含完整的 8 字节寄存器记录");
                 return;
             }
             reply.readings.reserve(static_cast<std::size_t>((body.size() - metadataSize) / 8));
@@ -234,8 +235,7 @@ private:
                 const auto address = static_cast<Register>(rawAddress);
                 const auto valueFormat = format(address);
                 if (!valueFormat) {
-                    Q_EMIT this->logMessage(QStringLiteral("激光器回包含未定义寄存器 0x%1")
-                        .arg(rawAddress, 8, 16, QLatin1Char('0')));
+                    Q_EMIT this->logMessage(std::format("激光器回包含未定义寄存器 0x{:08x}", rawAddress));
                     return;
                 }
                 const auto *data = body.constData() + offset + 4;
@@ -247,7 +247,7 @@ private:
                 case Format::Unsigned32: {
                     const auto number = qFromLittleEndian<quint32>(data);
                     if (address == Register::WidthIndex && number > 5) {
-                        Q_EMIT this->logMessage(QStringLiteral("激光器脉宽号寄存器超出 0..5"));
+                        Q_EMIT this->logMessage("激光器脉宽号寄存器超出 0..5");
                         return;
                     }
                     value = number;
@@ -256,7 +256,7 @@ private:
                 case Format::Float32: {
                     const auto number = std::bit_cast<float>(qFromLittleEndian<quint32>(data));
                     if (!std::isfinite(number)) {
-                        Q_EMIT this->logMessage(QStringLiteral("激光器回包含非有限浮点值"));
+                        Q_EMIT this->logMessage("激光器回包含非有限浮点值");
                         return;
                     }
                     value = number;
@@ -267,7 +267,7 @@ private:
                     break;
                 case Format::Emission:
                     if (static_cast<quint8>(data[0]) > 1) {
-                        Q_EMIT this->logMessage(QStringLiteral("激光器回包出光状态未定义"));
+                        Q_EMIT this->logMessage("激光器回包出光状态未定义");
                         return;
                     }
                     value = static_cast<EmissionState>(static_cast<quint8>(data[0]));
@@ -275,7 +275,7 @@ private:
                 case Format::PulseWidth: {
                     const auto flag = static_cast<quint8>(data[0]);
                     if (flag != 0 && flag != 0x80) {
-                        Q_EMIT this->logMessage(QStringLiteral("激光器回包脉宽可选标记未定义"));
+                        Q_EMIT this->logMessage("激光器回包脉宽可选标记未定义");
                         return;
                     }
                     // 文档查询示例的字段例外：首字节标记 + 后三字节大端脉宽。
@@ -288,7 +288,7 @@ private:
             break;
         }
         default:
-            Q_EMIT this->logMessage(QStringLiteral("激光器回包命令未定义或属于请求命令"));
+            Q_EMIT this->logMessage("激光器回包命令未定义或属于请求命令");
             return;
         }
         // 先验证整包，再更新缓存，坏包不会留下前半段测量。缓存与 UI 交付均在主线程。
@@ -357,7 +357,7 @@ public:
     Q_INVOKABLE bool open(const QString &portName)
     {
         if (portName.trimmed().isEmpty()) {
-            Q_EMIT logMessage(QStringLiteral("请选择串口，连接未提交"));
+            Q_EMIT logMessage("请选择串口，连接未提交");
             return false;
         }
         return open(SerialPortInfo{portName, {}});

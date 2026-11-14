@@ -1,3 +1,4 @@
+#include <string>
 #include <array>
 #include <bit>
 #include <chrono>
@@ -55,7 +56,7 @@ int main(int argc, char **argv)
         else states.push_back(reply);
     });
     QObject::connect(&device, &LaserHandle::logMessage,
-                     &app, [&](const QString &text) { if (text.contains(QStringLiteral("未定义寄存器"))) ++errors; });
+                     &app, [&](const std::string &utf8Message) { const QString text = QString::fromUtf8(utf8Message.data(), qsizetype(utf8Message.size())); if (text.contains(QStringLiteral("未定义寄存器"))) ++errors; });
     const auto open = [&] {
         require(device.open({"controlled", {}}) && until([&] { return device.isOpen(); }), "open test transport");
     };

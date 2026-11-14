@@ -1,3 +1,4 @@
+#include <string>
 #include <atomic>
 #include <chrono>
 #include <cstdlib>
@@ -41,7 +42,7 @@ int main(int argc, char **argv)
         LaserDevice device(nullptr);
         const auto *logs = &device;
         require(logs != nullptr, "log source is existing Handle");
-        QObject::connect(logs, &LaserHandle::logMessage, &app, [&](const QString &text) {
+        QObject::connect(logs, &LaserHandle::logMessage, &app, [&](const std::string &utf8Message) { const QString text = QString::fromUtf8(utf8Message.data(), qsizetype(utf8Message.size()));
             mainThread = mainThread && QThread::currentThread() == app.thread();
             if (text.contains(QStringLiteral("未定义"))) ++errors;
         });
@@ -99,7 +100,7 @@ int main(int argc, char **argv)
                          [&](RxTime, const Reply &reply) { received.push_back(reply); });
         require(device->open({"controlled", {}}) && until([&] { return device->isOpen(); }), "stress open");
         std::atomic<bool> reached{false};
-        QObject::connect(device.get(), &LaserHandle::logMessage, device.get(), [&](const QString &text) {
+        QObject::connect(device.get(), &LaserHandle::logMessage, device.get(), [&](const std::string &utf8Message) { const QString text = QString::fromUtf8(utf8Message.data(), qsizetype(utf8Message.size()));
             if (text.contains(QStringLiteral("未定义"))) reached = true;
         }, Qt::DirectConnection);
         FakeSerialPort::enqueue(good + encode(makeBody(2, 0xb1, 0, {})));

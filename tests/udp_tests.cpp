@@ -1,3 +1,4 @@
+#include <string>
 #include <LaserUdpDevice.h>
 #include "FakePcap.h"
 #include <QCoreApplication>
@@ -31,7 +32,7 @@ int main(int argc, char **argv) {
     bool mainThread = true;
     int replies = 0, plots = 0, errors = 0;
     QVariantMap measured;
-    QObject::connect(handle, &PcapHandle::logMessage, &app, [&](const QString &m) { if (m.contains("主体长度")) ++errors; });
+    QObject::connect(handle, &PcapHandle::logMessage, &app, [&](const std::string &utf8Message) { const QString m = QString::fromUtf8(utf8Message.data(), qsizetype(utf8Message.size())); if (m.contains("主体长度")) ++errors; });
     QObject::connect(&device, &LaserUdpDevice::replyReady, &app, [&](RxTime, const Reply &r) {
         mainThread &= QThread::currentThread() == app.thread();
         require(r.command == Command::ReadReply && r.module == Module::Seed, "same typed reply from UDP body");

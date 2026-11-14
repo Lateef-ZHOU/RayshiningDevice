@@ -1,3 +1,4 @@
+#include <string>
 #include "CallbackHandle.h"
 #include <cstdlib>
 #include <iostream>
@@ -117,7 +118,7 @@ int main(int argc, char **argv)
       require(!handle.isOpen(), "handle constructs without opening hardware");
       QString diagnostic;
       QObject::connect(&handle, &LaserHandle::logMessage, &app,
-                       [&diagnostic](const QString &message) { diagnostic = message; });
+                       [&diagnostic](const std::string &utf8Message) { const QString message = QString::fromUtf8(utf8Message.data(), qsizetype(utf8Message.size())); diagnostic = message; });
       require(!handle.send("broken") && diagnostic.contains(QStringLiteral("主体长度")), "TX rejects malformed body");
       diagnostic.clear();
       require(!handle.send(goodBody) && diagnostic.contains(QStringLiteral("未连接")), "valid TX reaches serial transport"); }

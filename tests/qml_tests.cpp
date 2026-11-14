@@ -1,3 +1,4 @@
+#include <string>
 #include <LaserUdpDevice.h>
 #include <cstdlib>
 #include <iostream>
@@ -46,7 +47,7 @@ int main(int argc, char **argv) {
         const int index = names.indexOf(app.arguments()[liveIndex + 1]);
         if (index < 0) { qCritical() << "Interface not found" << names; return 2; }
         auto *source = device;
-        QObject::connect(source, &PcapHandle::logMessage, &app, [](const QString &text) { qInfo().noquote() << text; });
+        QObject::connect(source, &PcapHandle::logMessage, &app, [](const std::string &utf8Message) { const QString text = QString::fromUtf8(utf8Message.data(), qsizetype(utf8Message.size())); qInfo().noquote() << text; });
         int samples = 0;
         QObject::connect(device, &Rayshining::LaserUdpDevice::telemetryReady, &app,
             [&](RxTime, Rayshining::Module, const QVariantMap &values) { ++samples; qInfo() << "sample" << samples << values; });
@@ -221,7 +222,7 @@ LaserModule {
     }
     int logs = 0;
     QObject::connect(device, &Rayshining::LaserHandle::logMessage,
-        &app, [&](const QString &) { ++logs; });
+        &app, [&](const std::string &) { ++logs; });
     using namespace Rayshining;
     Q_EMIT device->replyReady({}, Reply{Module::Seed, Command::ReadReply, 0, {{Register::Frequency, quint32(12)}, {Register::Emission, EmissionState::On}}});
     auto values = page->property("seedReadings").value<QJSValue>().toVariant().toMap();
