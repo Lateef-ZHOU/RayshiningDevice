@@ -1,3 +1,7 @@
+## 2026-11-14：Handle 发送接口适配
+
+协议生成的 QByteArray 在发送入口转换为自有 vector<unsigned char>；Handle 的单包和批量入口按 const 引用接收，内部 onTX 与 connSend 保留只读 span。入队处独立持有报文；发送间隔、协议和关闭行为保持。仅本地，不推送。
+
 ## 2026-11-14：接入只读上传视图
 
 onData(std::span<const unsigned char>, RxTime) 在收包线程同步借用字节，视图本身不保活。HandleBase 不再包含或构造 QByteArray；Decode 直接交出 RXRuling 的视图。Device/具体设备仅在现有 Qt 解析入口构造零拷贝适配，异步使用必须先取得字节所有权。发送、重连、关闭与取消链不变。 本轮不推送。

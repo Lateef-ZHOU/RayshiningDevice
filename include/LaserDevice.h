@@ -127,8 +127,8 @@ public:
             return false;
         }
         const auto body = makeBody(static_cast<quint16>(module), static_cast<quint8>(Command::Read), static_cast<quint8>(width), data);
-        return HandleT::send({reinterpret_cast<const unsigned char *>(body.constData()),
-                              static_cast<std::size_t>(body.size())});
+        return HandleT::send(std::vector<unsigned char>{reinterpret_cast<const unsigned char *>(body.constData()),
+                              reinterpret_cast<const unsigned char *>(body.constData()) + body.size()});
     }
 
     bool startEmission(Module module, int width, int frequencyKhz, int powerPercent, int widthNs)
@@ -168,8 +168,8 @@ private:
             return false;
         }
         const auto body = makeBody(static_cast<quint16>(module), static_cast<quint8>(command), static_cast<quint8>(width), data);
-        return HandleT::send({reinterpret_cast<const unsigned char *>(body.constData()),
-                              static_cast<std::size_t>(body.size())});
+        return HandleT::send(std::vector<unsigned char>{reinterpret_cast<const unsigned char *>(body.constData()),
+                              reinterpret_cast<const unsigned char *>(body.constData()) + body.size()});
     }
     struct Telemetry {
         static constexpr double unknown = std::numeric_limits<double>::quiet_NaN();
