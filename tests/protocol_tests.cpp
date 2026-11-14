@@ -118,7 +118,7 @@ int main(int argc, char **argv)
     require(timestamp.last == at, "timestamp is completing read time");
     Receiver fresh; fresh.feed(good.sliced(8)); fresh.feed(good);
     require(fresh.bodies == std::vector<QByteArray>{goodBody}, "new connection no old partial state");
-    const auto params = LaserHandle::parameters({QStringLiteral("not-opened"), {}});
+    const auto params = LaserHandle::parameters({"not-opened", {}});
     require(params.baudRate == 115200 && params.dataBits == DataBits::D8
             && params.stopBits == StopBits::One && params.parity == SP_PARITY_NONE
             && params.flowControl == SP_FLOWCONTROL_NONE, "fixed serial configuration");

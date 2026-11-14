@@ -366,12 +366,12 @@ public:
             Q_EMIT logMessage("请选择串口，连接未提交");
             return false;
         }
-        return open(SerialPortInfo{portName, {}});
+        return open(SerialPortInfo{portName.toLocal8Bit().toStdString(), {}});
     }
     Q_INVOKABLE QStringList ports() const
     {
         QStringList names;
-        for (const auto &port : availablePorts()) names.append(port.portName);
+        for (const auto &port : availablePorts()) names.append(QString::fromLocal8Bit(port.portName.data(), static_cast<qsizetype>(port.portName.size())));
         return names;
     }
     Q_INVOKABLE void close() { Base::close(); }

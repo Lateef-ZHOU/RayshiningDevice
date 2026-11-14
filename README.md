@@ -1,3 +1,7 @@
+## 2026-11-14：串口字符串边界
+
+SerialPortInfo 的名称与描述改用 std::string，保留 libserialport 原始编码。仅在 QML/命令行边界转换 Qt 字符串，线路规格文本转换返回标准字符串。协议、连接参数及关闭行为不变。本轮不推送。
+
 ## 2026-11-14：Handle 发送接口适配
 
 协议生成的 QByteArray 在发送入口转换为自有 vector<unsigned char>；Handle 的单包和批量入口按 const 引用接收，内部 onTX 与 connSend 保留只读 span。入队处独立持有报文；发送间隔、协议和关闭行为保持。仅本地，不推送。
