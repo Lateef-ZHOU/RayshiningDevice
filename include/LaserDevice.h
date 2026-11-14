@@ -126,7 +126,9 @@ public:
             Q_EMIT this->logMessage("设备未连接或正被占用，激光器查询未发送");
             return false;
         }
-        return HandleT::send(makeBody(static_cast<quint16>(module), static_cast<quint8>(Command::Read), static_cast<quint8>(width), data));
+        const auto body = makeBody(static_cast<quint16>(module), static_cast<quint8>(Command::Read), static_cast<quint8>(width), data);
+        return HandleT::send({reinterpret_cast<const unsigned char *>(body.constData()),
+                              static_cast<std::size_t>(body.size())});
     }
 
     bool startEmission(Module module, int width, int frequencyKhz, int powerPercent, int widthNs)
@@ -165,7 +167,9 @@ private:
             Q_EMIT this->logMessage("激光器未连接或正被占用，命令未发送");
             return false;
         }
-        return HandleT::send(makeBody(static_cast<quint16>(module), static_cast<quint8>(command), static_cast<quint8>(width), data));
+        const auto body = makeBody(static_cast<quint16>(module), static_cast<quint8>(command), static_cast<quint8>(width), data);
+        return HandleT::send({reinterpret_cast<const unsigned char *>(body.constData()),
+                              static_cast<std::size_t>(body.size())});
     }
     struct Telemetry {
         static constexpr double unknown = std::numeric_limits<double>::quiet_NaN();

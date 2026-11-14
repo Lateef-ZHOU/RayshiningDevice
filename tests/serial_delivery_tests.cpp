@@ -10,6 +10,13 @@
 #include <LaserHandle.h>
 #include "FakeSerialPort.h"
 
+
+// 仅供同步发送表达式借用；返回视图不保活参数，不能跨语句保存。
+static std::span<const unsigned char> sendBytes(const QByteArray &bytes)
+{
+    return {reinterpret_cast<const unsigned char *>(bytes.constData()), static_cast<std::size_t>(bytes.size())};
+}
+
 namespace {
 int checks = 0;
 void require(bool ok, const char *message)
@@ -54,15 +61,15 @@ int main(int argc, char **argv)
         bad[bad.size() - 3] = static_cast<char>(bad[bad.size() - 3] ^ 1);
         FakeSerialPort::enqueue(bad + ack + reply + opaque);
         require(until([&] { return count() == 3; }), "valid bodies delivered through production Handle");
-        require(handle.send(reply.sliced(4, reply.size() - 7)) && FakeSerialPort::writes() == std::vector<QByteArray>{reply},
+        require(handle.send(sendBytes(reply.sliced(4, reply.size() - 7))) && FakeSerialPort::writes() == std::vector<QByteArray>{reply},
                 "TX frames the body exactly once");
         const auto before = FakeSerialPort::writes().size();
-        require(!handle.send(reply), "full wire frame is not accepted as a body");
-        require(!handle.send(QByteArray::fromHex("00003100000200")), "short body rejected");
-        require(!handle.send(QByteArray::fromHex("00003100000000")), "trailing body bytes rejected");
-        require(!handle.send(QByteArray(65542, 'x')), "oversize body rejected");
+        require(!handle.send(sendBytes(reply)), "full wire frame is not accepted as a body");
+        require(!handle.send(sendBytes(QByteArray::fromHex("00003100000200"))), "short body rejected");
+        require(!handle.send(sendBytes(QByteArray::fromHex("00003100000000"))), "trailing body bytes rejected");
+        require(!handle.send(sendBytes(QByteArray(65542, 'x'))), "oversize body rejected");
         require(FakeSerialPort::writes().size() == before, "invalid bodies never reach serial");
-        require(handle.send(QByteArray::fromHex("000036000000"))
+        require(handle.send(sendBytes(QByteArray::fromHex("000036000000")))
                 && FakeSerialPort::writes().back() == QByteArray::fromHex("57484c53000036000000930f55"),
                 "empty command data framed with expected wire CRC");
         handle.close();

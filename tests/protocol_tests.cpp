@@ -6,6 +6,13 @@
 #include <QCoreApplication>
 #include <LaserHandle.h>
 
+
+// 仅供同步发送表达式借用；返回视图不保活参数，不能跨语句保存。
+static std::span<const unsigned char> sendBytes(const QByteArray &bytes)
+{
+    return {reinterpret_cast<const unsigned char *>(bytes.constData()), static_cast<std::size_t>(bytes.size())};
+}
+
 namespace {
 int checks = 0;
 void require(bool ok, const char *message)
@@ -119,8 +126,8 @@ int main(int argc, char **argv)
       QString diagnostic;
       QObject::connect(&handle, &LaserHandle::logMessage, &app,
                        [&diagnostic](const std::string &utf8Message) { const QString message = QString::fromUtf8(utf8Message.data(), qsizetype(utf8Message.size())); diagnostic = message; });
-      require(!handle.send("broken") && diagnostic.contains(QStringLiteral("主体长度")), "TX rejects malformed body");
+      require(!handle.send(sendBytes("broken")) && diagnostic.contains(QStringLiteral("主体长度")), "TX rejects malformed body");
       diagnostic.clear();
-      require(!handle.send(goodBody) && diagnostic.contains(QStringLiteral("未连接")), "valid TX reaches serial transport"); }
+      require(!handle.send(sendBytes(goodBody)) && diagnostic.contains(QStringLiteral("未连接")), "valid TX reaches serial transport"); }
     std::cout << checks << " checks passed\n";
 }

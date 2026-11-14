@@ -1,3 +1,9 @@
+## 2026-11-14：适配只读发送视图
+
+命令主体在当前调用的局部变量中构造，再以只读 span 同步交 Handle。查询、出光、关光和模式切换行为不变；协议和串口测试使用相同借用入口。
+
+Windows build-rxspan 增量构建及 CTest 9/9（含 QML）通过，日志 sendspan-build.log、sendspan-test-runtime.log。首轮 0xc0000135 是测试进程缺少运行库路径；补齐 PATH 后通过。 本轮不推送。
+
 ## 2026-11-14：UTF-8 日志接口（用户定）
 
 串口 Handle、设备和网口设备的日志统一为 UTF-8 std::string，寄存器错误使用 std::format 保留 8 位小写十六进制。QML 沿用原接线，由 UICore 转换为显示文字；不新增官邸日志转发。命令、关光、状态和生命周期保持。
