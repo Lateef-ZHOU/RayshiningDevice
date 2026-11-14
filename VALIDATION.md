@@ -1,3 +1,9 @@
+## 2026-11-15：单字节 onRX 与重同步验证
+
+删除独立 Framer，生产 LaserHandle::onRX 承担半帧、帧头、长度、CRC 和坏帧逐字节重同步；一字节最多返回一帧。新增验证：坏候选中留下第二帧时，空输入不交付，下一新字节到来才交付，并使用该次触发的时间；串口自动重连清除旧半帧。既有分片、合帧、最大帧及协议验证保留。
+
+Windows Release、公开头编译和 CTest 9/9 通过；主程序 Release 和 8 秒离屏冒烟通过。Linux BridgeCore 集成 4/4 通过，不将其计作激光器独立 9 项测试。日志：相邻主程序 build/serial-byte-RayshiningDevice-{build,test}.log、serial-byte-linux.log。未操作硬件、不推送。
+
 ## 2026-11-14：串口成帧 span 验证
 
 成帧器 feed/deliver 改用只读 span；底层缓冲仍自有，测试留存结果时复制字节。保留分片、合帧、CRC、嵌套假头、最大帧与时间戳验证。Windows Release、公开头及 CTest 9/9 通过。主程序构建和离屏冒烟通过，日志在主程序 build/framerspan-RayshiningDevice-*.log。未操作硬件、不推送。

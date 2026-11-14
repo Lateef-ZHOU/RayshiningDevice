@@ -73,11 +73,19 @@ int main(int argc, char **argv)
         require(handle.send(sendBytes(QByteArray::fromHex("000036000000")))
                 && FakeSerialPort::writes().back() == QByteArray::fromHex("57484c53000036000000930f55"),
                 "empty command data framed with expected wire CRC");
+        const auto readBefore = FakeSerialPort::reads();
+        FakeSerialPort::enqueue(ack.first(8));
+        require(until([&] { return FakeSerialPort::reads() > readBefore; }), "partial frame not read");
+        FakeSerialPort::failRead();
+        require(until([&] { return FakeSerialPort::opens() == 2 && handle.isOpen(); }), "auto reconnect failed");
+        FakeSerialPort::enqueue(ack.sliced(8) + ack);
+        require(until([&] { return count() >= 4; }), "new connection lost valid frame");
         handle.close();
         require(worker && typedTime, "callback thread and RxTime preserved");
     }
     require(received == std::vector<QByteArray>{QByteArray::fromHex("0000b7000000"),
-                QByteArray::fromHex("0001b1050005") + data, QByteArray::fromHex("abcd42ee00020080")},
+                QByteArray::fromHex("0001b1050005") + data, QByteArray::fromHex("abcd42ee00020080"),
+                QByteArray::fromHex("0000b7000000")},
             "only outer framing removed and delivered bytes survive connection destruction");
     require(FakeSerialPort::livePorts() == 0, "connection released");
     std::cout << checks << " checks passed\n";

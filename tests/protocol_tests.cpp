@@ -1,3 +1,4 @@
+#include "SerialRxProbe.h"
 #include <string>
 #include "CallbackHandle.h"
 #include <cstdlib>
@@ -29,12 +30,12 @@ void require(bool ok, const char *message)
 }
 QByteArray hex(const char *s) { return QByteArray::fromHex(s); }
 struct Receiver {
-    Rayshining::Framer framer;
+    SerialRxProbe<Rayshining::LaserHandle> receiver;
     std::vector<QByteArray> bodies;
     RxTime last{};
     void feed(const QByteArray &data, RxTime at = {})
     {
-        framer.feed(rxBytes(data), at, [this](std::span<const unsigned char> body, RxTime time) {
+        receiver.feed(rxBytes(data), at, [this](std::span<const unsigned char> body, RxTime time) {
             bodies.emplace_back(reinterpret_cast<const char *>(body.data()), static_cast<qsizetype>(body.size())); last = time;
         });
     }
@@ -97,6 +98,17 @@ int main(int argc, char **argv)
     auto nested = encode(makeBody(0, 0xb1, 0, good)); nested[nested.size()-1] = 0;
     Receiver inner; inner.feed(nested);
     require(inner.bodies == std::vector<QByteArray>{goodBody}, "bad outer frame preserves inner frame");
+    auto blocked = encode(makeBody(0, 0xb1, 0, good + good));
+    blocked[blocked.size()-1] = 0;
+    Receiver pending;
+    pending.feed(blocked);
+    require(pending.bodies == std::vector<QByteArray>{goodBody}, "one new byte must release at most one frame");
+    pending.feed({});
+    require(pending.bodies.size() == 1, "empty input must not drain a buffered frame");
+    pending.feed("x", RxTime{std::chrono::seconds(42)});
+    require(pending.bodies == std::vector<QByteArray>{goodBody, goodBody}, "next byte must release pending valid frame");
+    require(pending.last == RxTime{std::chrono::seconds(42)}, "pending frame uses triggering read time");
+
     const auto special = encode(makeBody(1, 0xb1, 5, QByteArray("WHLS\x55WHLS\x55", 10)));
     Receiver embedded; embedded.feed(special);
     require(embedded.bodies == std::vector<QByteArray>{hex("0001b105000a") + QByteArray("WHLS\x55WHLS\x55", 10)},

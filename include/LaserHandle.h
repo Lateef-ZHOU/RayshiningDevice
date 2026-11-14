@@ -2,10 +2,12 @@
 #include <string>
 #include <memory>
 #include <SerialHandle.h>
-#include "Framer.h"
+#include <algorithm>
+#include <boost/circular_buffer.hpp>
+#include "LaserProtocol.h"
 
 namespace Rayshining {
-class LaserHandle : public SerialHandle<Framer>
+class LaserHandle : public SerialHandle
 {
     Q_OBJECT
 public:
@@ -24,12 +26,53 @@ Q_SIGNALS:
     void connectionChanged(HandleCore::ResourcePhase connected) override;
     void logMessage(const std::string &text) const final;
 
-private:
-    [[nodiscard]] RXRuling onRX(std::span<const unsigned char> view, RxTime at, std::shared_ptr<SerialConn<Framer>>) override
+protected:
+    // 每次只接收一个新字节，最多返回一帧；重同步后的其他完整帧等下次新字节。
+    [[nodiscard]] RXRuling onRX(std::span<const unsigned char> view, RxTime at, std::shared_ptr<SerialConn>) override
     {
-        return {view, RXRuling::Decode, at}; // 已校验并去掉外层帧头尾；语义解析归官邸 onStream。
+        bytes_.push_back(static_cast<char>(view.front()));
+        while (bytes_.size() >= HeaderSize) {
+            if (bytes_[0] != 'W' || bytes_[1] != 'H' || bytes_[2] != 'L' || bytes_[3] != 'S') {
+                bytes_.pop_front();
+                continue;
+            }
+            const std::size_t total = readBe16(bytes_[8], bytes_[9]) + MinFrameSize;
+            if (bytes_.size() < total)
+                break;
+            if (bytes_[total - 1] != '\x55' || !validCrc(total)) {
+                bytes_.pop_front(); // 只破坏当前候选头，保留后续可能有效的帧头。
+                continue;
+            }
+            const auto bodySize = total - FrameHeadSize - FrameTailSize;
+            body_.resize(static_cast<qsizetype>(bodySize));
+            std::copy_n(bytes_.begin() + FrameHeadSize, bodySize, body_.data());
+            bytes_.erase_begin(total);
+            return {{reinterpret_cast<const unsigned char *>(body_.constData()), bodySize}, RXRuling::Decode, at};
+        }
+        return {};
     }
-    [[nodiscard]] TXRuling onTX(std::span<const unsigned char> view, std::shared_ptr<SerialConn<Framer>>) const override
+
+private:
+    std::shared_ptr<SerialConn> connOpen(const SerialParams &params) final
+    {
+        bytes_.clear();
+        body_.clear();
+        return SerialHandle::connOpen(params);
+    }
+
+    [[nodiscard]] bool validCrc(std::size_t total) const noexcept
+    {
+        std::uint16_t crc = 0xffff;
+        for (std::size_t i = 4; i < total - 3; ++i)
+            crc = crcStep(crc, static_cast<unsigned char>(bytes_[i]));
+        return crc == readBe16(bytes_[total - 3], bytes_[total - 2]);
+    }
+
+    // 仅收包线程使用；body_ 让 RXRuling 的连续字节活到同步上传结束。
+    boost::circular_buffer<char> bytes_{MaxFrameSize};
+    QByteArray body_;
+
+    [[nodiscard]] TXRuling onTX(std::span<const unsigned char> view, std::shared_ptr<SerialConn>) const override
     {
         const auto body = encode(QByteArray::fromRawData(reinterpret_cast<const char *>(view.data()),
                                                        static_cast<qsizetype>(view.size())));
