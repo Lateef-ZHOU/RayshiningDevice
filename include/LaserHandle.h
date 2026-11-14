@@ -29,14 +29,15 @@ private:
         return {{reinterpret_cast<const unsigned char *>(body.constData()),
                  static_cast<std::size_t>(body.size())}, RXRuling::Decode, at}; // 已校验并去掉外层帧头尾；语义解析归官邸 onStream。
     }
-    [[nodiscard]] TXRuling onTX(const QByteArray &body, std::shared_ptr<SerialConn<Framer>>) const override
+    [[nodiscard]] TXRuling onTX(QByteArray &body, std::shared_ptr<SerialConn<Framer>>) const override
     {
-        auto frame = encode(body);
-        if (frame.isEmpty()) {
+        body = encode(body);
+        if (body.isEmpty()) {
             Q_EMIT logMessage(QStringLiteral("激光器指令主体长度错误，未发送"));
             return {};
         }
-        return {std::move(frame), TXRuling::Encode};
+        return {{reinterpret_cast<const unsigned char *>(body.constData()),
+                 static_cast<std::size_t>(body.size())}, TXRuling::Encode};
     }
 };
 }
