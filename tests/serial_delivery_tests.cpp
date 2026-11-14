@@ -45,7 +45,7 @@ int main(int argc, char **argv)
             worker = worker && QThread::currentThread() != app.thread();
             typedTime = typedTime && at != RxTime{};
             const std::lock_guard lock(gate);
-            received.push_back(body);
+            received.emplace_back(body.constData(), body.size());
         });
         const auto count = [&] { const std::lock_guard lock(gate); return received.size(); };
         require(handle.open(Rayshining::LaserHandle::parameters({"controlled", {}})), "serial open submitted");

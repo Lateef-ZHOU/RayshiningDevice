@@ -1,3 +1,9 @@
+## 2026-11-14：只读 span 接收裁决（用户定）
+
+2026-11-14 接收裁决适配：onRX 返回 `std::span<const unsigned char>` 借用接收数据，onData 同步接收零拷贝 QByteArray 视图。留存或异步投递前必须复制取得字节所有权，不能仅浅拷贝视图。协议、重连和关闭逻辑不变；与本地 HandleCore 同批使用，尚未推送。
+
+Windows/MSVC：build-rxspan 的 serial-delivery-tests 构建及专项 1/1 通过。验证日志为相应构建目录下 rxspan-build.log / rxspan-test.log（Linux 使用上述命名）。
+
 2026-10-30 发布更新：ChartCore fa8eb35 已推送，构建入口恢复 GitHub HTTPS 固定完整提交；下方本地联调记录为历史阶段。
 
 2026-11-03 用户定：网口连接区仅保留网卡选择和连接/断开，删除 IP、端口等固定参数展示及对应 QML 参数字段；实际连接配置、校验、ARP 和收发关闭行为保持。

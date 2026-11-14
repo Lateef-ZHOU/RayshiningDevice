@@ -26,7 +26,8 @@ Q_SIGNALS:
 private:
     [[nodiscard]] RXRuling onRX(const QByteArray &body, RxTime at, std::shared_ptr<SerialConn<Framer>>) override
     {
-        return {body, RXRuling::Decode, at}; // 已校验并去掉外层帧头尾；语义解析归官邸 onStream。
+        return {{reinterpret_cast<const unsigned char *>(body.constData()),
+                 static_cast<std::size_t>(body.size())}, RXRuling::Decode, at}; // 已校验并去掉外层帧头尾；语义解析归官邸 onStream。
     }
     [[nodiscard]] TXRuling onTX(const QByteArray &body, std::shared_ptr<SerialConn<Framer>>) const override
     {
