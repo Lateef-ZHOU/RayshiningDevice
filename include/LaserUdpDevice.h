@@ -66,7 +66,7 @@ private:
     }
     static PcapParams parameters(const NetworkInterfaceInfo &network)
     {
-        return {network, PacketProtocol::IPv4Header::Address{std::array<unsigned char, 4>{192, 168, 100, 200}}, PacketProtocol::IPv4Header::Address{std::array<unsigned char, 4>{192, 168, 100, 100}}, {},
+        return {network.pcapDeviceName, network.macAddress, PacketProtocol::IPv4Header::Address{std::array<unsigned char, 4>{192, 168, 100, 200}}, PacketProtocol::IPv4Header::Address{std::array<unsigned char, 4>{192, 168, 100, 100}}, {},
             55100, 55100}; // Windows 192.168.100.200 ↔ PetaLinux 192.168.100.100；不要求系统配置这些 IP。
     }
 };

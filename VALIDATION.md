@@ -1,3 +1,7 @@
+## 2026-11-17：网卡连接字段拆分
+
+UDP 官邸只提取网卡标识和本机 MAC，显示列表保持。Windows/MSVC build-rxspan Release 增量构建与 CTest 9/9 通过（15.50 秒），包含实际 UDP 官邸、QML 和关闭关光路径；编译/链接无警告或错误。证据：相邻主程序 build/pcap-vector-params-laser-{build,test}.log。未操作激光器实物，不推送。
+
 ## 2026-11-17：PcapProtocol 删除适配
 
 Windows Release 增量构建与 CTest 9/9 通过，包含实际 LaserUdpDevice 的 ARP 查询、UDP 回报、QML 与退出关光路径。主程序集成构建及 8 秒离屏冒烟通过。Linux 桥接器复用串口协议，转发/生命周期验证通过；不代表本轮实物或 ARM 实测。
