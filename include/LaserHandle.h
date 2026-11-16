@@ -58,7 +58,6 @@ private:
     std::shared_ptr<SerialConn> connOpen(const SerialParams &params) final
     {
         bytes_.clear();
-        body_.clear();
         return SerialHandle::connOpen(params);
     }
 
@@ -70,7 +69,7 @@ private:
         return crc == readBe16(bytes_[total - 3], bytes_[total - 2]);
     }
 
-    // 仅收包线程使用；body_ 让 RXRuling 的连续字节活到同步上传结束。
+    // 仅收包线程使用；body_ 每次交付前按本帧长度完整覆盖，并保活同步上传的连续字节。
     // 先追加整块再解析；为最大候选的最后一块多留上限减一，避免覆盖未校验的帧头。
     boost::circular_buffer<char> bytes_{MaxFrameSize + MinFrameSize / 2 - 1};
     QByteArray body_;

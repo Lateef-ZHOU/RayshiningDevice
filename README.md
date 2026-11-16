@@ -1,3 +1,7 @@
+## 2026-11-17：连接重置与输出缓冲（用户定）
+
+connOpen 保留 bytes_.clear() 以丢弃旧连接的半帧，删除 body_.clear()。body_ 仅提供已校验主体的连续存储，每次交付前按新帧长度 resize 并完整写入，不作为是否成帧的状态；保留旧缓冲不会交付旧结果，也不延长 span 的借用契约。自动重连和显式重开共用此入口，允许旧结果缓冲保留至后续更新或析构。发送、CRC、长度和重同步规则及关闭逻辑不变。针对性验证见 VALIDATION.md；暂不推送。
+
 ## 2026-11-17：串口构参只接收端口名（用户定）
 
 LaserHandle::parameters 和 LaserDevice 的 C++ open 直接接收 const std::string& portName；QML 的 QString 入口仍在边界转换为本地编码，不再构造 SerialPortInfo。枚举展示保持，连接快照只含端口身份和实际线路设置。固定 115200/8N1、无流控、发送/轮询和重连关闭保持，验证见 VALIDATION.md；暂不推送。
