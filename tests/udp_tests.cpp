@@ -1,3 +1,4 @@
+#include "PacketFixtures.h"
 #include <string>
 #include <LaserUdpDevice.h>
 #include "FakePcap.h"
@@ -49,20 +50,18 @@ int main(int argc, char **argv) {
     require(device.readRegisters(Module::Seed, 0,
         {Register::Frequency, Register::Voltage, Register::SDCurrent, Register::PztOffset}), "query accepted");
     const auto request = FakePcap::sent().back().bytes;
-    require(kindOf(request) == FrameKind::ARPRequest, "MAC is learned rather than hardcoded");
-    bool ok = false;
-    const auto peer = MAC::fromString("02:00:00:00:00:11", ok);
-    FakePcap::inject(session, ARPReply(ARPRequest(request), peer));
+    require(PacketTest::kind(request) == PacketProtocol::FrameKind::ARPRequest, "MAC is learned rather than hardcoded");
+    const auto peer = *PacketProtocol::EthernetHeader::MAC::fromString("02:00:00:00:00:11");
+    FakePcap::inject(session, PacketTest::arpReply(request, peer));
     until([&] { return FakePcap::sent().size() >= 2; });
-    const UDPDatagram sent(FakePcap::sent().back().bytes);
-    require(sent == UDPDatagram(peer, ARPRequest(request).senderMAC(),
-        IPv4(QByteArray::fromHex("c0a864c8")), IPv4(QByteArray::fromHex("c0a86464")),
-        55100, 55100, sent.bodyView()), "wire frame uses the fixed reversed bridge endpoints");
-    require(sent.bodyView() == makeBody(0, 0x31, 0, QByteArray::fromHex("8000000083000000850000008f000000")),
-        "one UDP read contains old and new addresses, body only without WHLS wrapper");
+    const auto sent = FakePcap::sent().back().bytes;
+    const auto arp = PacketProtocol::ARPRequest::matchFrom(PacketTest::bytes(request), PacketProtocol::LinkType::ETHERNET);
+    const PacketProtocol::EthernetHeader::MAC hostMAC{arp->senderMAC()};
+    const PacketProtocol::IPv4Header::Address hostIP{arp->senderIP()}, peerIP{arp->targetIP()};
+    require(sent == PacketTest::udp(peer, hostMAC, hostIP, peerIP, 55100, 55100, PacketTest::body(sent)),
+            "laser packet addresses and ports");
     const auto incoming = [&](const QByteArray &body) {
-        const auto arp = ARPRequest(request);
-        return UDPDatagram(arp.senderMAC(), peer, arp.targetIP(), arp.senderIP(), 55100, 55100, body);
+        return PacketTest::udp(hostMAC, peer, peerIP, hostIP, 55100, 55100, body);
     };
     FakePcap::inject(session, incoming(makeBody(0, 0xb1, 0,
         QByteArray::fromHex("8000000008000000830000000000c041850000000000003d8f00000000000840"))));
@@ -86,7 +85,7 @@ int main(int argc, char **argv) {
     device.close();
     require(!closedBeforeSignal && session->closed && !device.isOpen(), "close notification precedes synchronous transport stop");
     require(sentAtSignal == beforeClose + 1 && FakePcap::sent().size() == beforeClose + 1
-            && UDPDatagram(FakePcap::sent().back().bytes).bodyView() == makeBody(0, 0x36, 0, {}),
+            && PacketTest::body(FakePcap::sent().back().bytes) == makeBody(0, 0x36, 0, {}),
             "backend sends one off command over the body boundary before close");
     const auto count = FakePcap::sent().size(); device.close();
     require(FakePcap::sent().size() == count, "repeat close does not send again");

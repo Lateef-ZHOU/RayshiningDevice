@@ -1,3 +1,7 @@
+## 2026-11-17：网口地址迁移（用户定）
+
+LaserUdpDevice 的固定业务地址改为 PacketProtocol::IPv4Header::Address，从四字节 array 构造；192.168.100.200 ↔ 192.168.100.100、55100 端口和激光业务保持。UDP 测试改用新协议夹具，保留 ARP 学习、回报及关闭发送检查，不保留旧 PcapProtocol 调用。验证见 VALIDATION.md；本地源码覆盖，不推送、不更新板端。
+
 ## 2026-11-15：网卡列表接入 vector（用户定）
 
 UDP 官邸直接缓存 const std::vector<NetworkInterfaceInfo>；拒绝负下标后按 size_t 比较和访问。选项顺序、首次枚举、字符串边界与连接行为保持，不增加转换列表。
