@@ -58,7 +58,7 @@ int main(int argc, char **argv)
     QObject::connect(&device, &LaserHandle::logMessage,
                      &app, [&](const std::string &utf8Message) { const QString text = QString::fromUtf8(utf8Message.data(), qsizetype(utf8Message.size())); if (text.contains(QStringLiteral("未定义寄存器"))) ++errors; });
     const auto open = [&] {
-        require(device.open({"controlled", {}}) && until([&] { return device.isOpen(); }), "open test transport");
+        require(device.open(std::string{"controlled"}) && until([&] { return device.isOpen(); }), "open test transport");
     };
     const auto receive = [&](const QByteArray &wire) {
         const int expected = marker + 1;

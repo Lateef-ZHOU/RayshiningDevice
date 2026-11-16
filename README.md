@@ -1,3 +1,7 @@
+## 2026-11-17：串口构参只接收端口名（用户定）
+
+LaserHandle::parameters 和 LaserDevice 的 C++ open 直接接收 const std::string& portName；QML 的 QString 入口仍在边界转换为本地编码，不再构造 SerialPortInfo。枚举展示保持，连接快照只含端口身份和实际线路设置。固定 115200/8N1、无流控、发送/轮询和重连关闭保持，验证见 VALIDATION.md；暂不推送。
+
 ## 2026-11-17：网口连接参数收紧（用户定）
 
 LaserUdpDevice 构参时仅从所选网卡取 pcapDeviceName 与 hostMAC；名称/描述仍用于原 QML 选项，不随连接快照传递。本机 MAC 参与 PcapParams 默认比较。固定 IP、端口、业务命令与既有收发/ARP/关闭链保持，验证见主程序维护操作。本地源码覆盖，不推送、不更新板端。

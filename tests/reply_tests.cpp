@@ -54,7 +54,7 @@ struct Receiver {
                          [this](RxTime, Module, const QVariantMap &values) { telemetry.push_back(values); });
         QObject::connect(&device, &LaserHandle::logMessage,
                          &context, [this](const std::string &utf8Message) { const QString text = QString::fromUtf8(utf8Message.data(), qsizetype(utf8Message.size())); logs.push_back(text); });
-        require(device.open({"controlled", {}}) && until([this] {
+        require(device.open(std::string{"controlled"}) && until([this] {
             return device.isOpen() && logs.contains(QStringLiteral("设备连接成功"));
         }), "open receiver and finish connection notifications");
     }

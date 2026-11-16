@@ -1,3 +1,9 @@
+## 2026-11-17：串口构参直接接收端口名（用户定）
+
+LaserHandle::parameters 和 LaserDevice 的 C++ open 改收 std::string 只读引用，QML 入口继续转换为本地编码；测试适配字符串入口，固定规格检查同时核对端口名。枚举展示、参数比较及原发送/轮询/关闭关光行为保持。
+
+Windows/MSVC build-rxspan Release 增量构建及公开头独立编译通过，无编译或链接警告；CTest 9/9 通过（21.60 秒），覆盖协议、串口、命令、回报、设备生命周期、遥测、QML 与 UDP。证据：build-rxspan/serial-params-{build,test}.log。Linux 桥接器复用本协议的验证见 BridgeCore/VALIDATION.md；未操作激光实物或更新板端，不推送。
+
 ## 2026-11-17：网卡连接字段拆分
 
 UDP 官邸只提取网卡标识和本机 MAC，显示列表保持。Windows/MSVC build-rxspan Release 增量构建与 CTest 9/9 通过（15.50 秒），包含实际 UDP 官邸、QML 和关闭关光路径；编译/链接无警告或错误。证据：相邻主程序 build/pcap-vector-params-laser-{build,test}.log。未操作激光器实物，不推送。

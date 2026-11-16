@@ -1,3 +1,4 @@
+#include <string>
 #include <chrono>
 #include <cstdlib>
 #include <iostream>
@@ -21,7 +22,7 @@ int main(int argc, char **argv) {
     FakeSerialPort::reset();
     LaserDevice device(nullptr);
     require(!device.startEmission(Module::Seed, 0, 10, 100, 100), "offline emission rejected");
-    require(device.open(SerialPortInfo{"controlled", {}}) && until([&]{ return device.isOpen(); }), "fake connection");
+    require(device.open(std::string{"controlled"}) && until([&]{ return device.isOpen(); }), "fake connection");
     require(FakeSerialPort::writes().empty(), "connection does not emit or query by itself");
     require(device.readRegisters(Module::Seed, 0, {Register::Voltage, Register::SDCurrent, Register::PztOffset}),
             "SD and PZT can be appended to the existing multi-register read");
@@ -74,7 +75,7 @@ int main(int argc, char **argv) {
     require(until([&] { return !device.holder().has_value(); }), "disconnect notification releases lock");
     device.close();
     require(FakeSerialPort::writes().size() == beforeClose + 1, "already disconnected close cannot send another frame");
-    require(device.open(SerialPortInfo{"controlled", {}}) && until([&] { return device.isOpen(); }), "reopen for failed close write");
+    require(device.open(std::string{"controlled"}) && until([&] { return device.isOpen(); }), "reopen for failed close write");
     FakeSerialPort::writeResult(SP_ERR_FAIL);
     const auto attempts = FakeSerialPort::writesStarted();
     device.close();
@@ -84,7 +85,7 @@ int main(int argc, char **argv) {
     std::size_t beforeDestroy = 0;
     {
         LaserDevice owned(nullptr);
-        require(owned.open(SerialPortInfo{"controlled", {}}) && until([&] { return owned.isOpen(); }), "open before destruction");
+        require(owned.open(std::string{"controlled"}) && until([&] { return owned.isOpen(); }), "open before destruction");
         beforeDestroy = FakeSerialPort::writes().size();
     }
     require(FakeSerialPort::livePorts() == 0 && FakeSerialPort::writes().size() == beforeDestroy + 1

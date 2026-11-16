@@ -55,7 +55,7 @@ int main(int argc, char **argv)
             retiredClosed = FakeSerialPort::livePorts() == 0;
         });
         require(!device.readRegisters(Module::Seed, 0, {Register::Frequency}), "offline query rejected");
-        require(device.open({"controlled", {}}) && until([&] { return device.isOpen(); }), "device opens");
+        require(device.open(std::string{"controlled"}) && until([&] { return device.isOpen(); }), "device opens");
         require(FakeSerialPort::baudRate() == 115200, "protocol baud fixed");
         const QList<Register> query{Register::Model1,Register::Model2,Register::Model3,Register::Width0,
             Register::Width1,Register::Width2,Register::Width3,Register::Width4,Register::Width5};
@@ -85,7 +85,7 @@ int main(int argc, char **argv)
         require(device.tryLock(lock), "lock held before close");
         device.close();
         require(until([&] { return cancelled && !device.holder().has_value(); }), "disconnect releases lock through existing notification");
-        require(device.open({"controlled", {}}) && until([&] { return device.isOpen(); }), "reopen after close");
+        require(device.open(std::string{"controlled"}) && until([&] { return device.isOpen(); }), "reopen after close");
         FakeSerialPort::enqueue(good);
         require(until([&] { return received.size() == 3; }), "receive after reopen");
     }
@@ -98,7 +98,7 @@ int main(int argc, char **argv)
         auto device = std::make_unique<LaserDevice>(nullptr);
         QObject::connect(device.get(), &LaserDevice::replyReady, &app,
                          [&](RxTime, const Reply &reply) { received.push_back(reply); });
-        require(device->open({"controlled", {}}) && until([&] { return device->isOpen(); }), "stress open");
+        require(device->open(std::string{"controlled"}) && until([&] { return device->isOpen(); }), "stress open");
         std::atomic<bool> reached{false};
         QObject::connect(device.get(), &LaserHandle::logMessage, device.get(), [&](const std::string &utf8Message) { const QString text = QString::fromUtf8(utf8Message.data(), qsizetype(utf8Message.size()));
             if (text.contains(QStringLiteral("未定义"))) reached = true;

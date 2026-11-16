@@ -56,7 +56,7 @@ int main(int argc, char **argv)
             received.emplace_back(body.constData(), body.size());
         });
         const auto count = [&] { const std::lock_guard lock(gate); return received.size(); };
-        require(handle.open(Rayshining::LaserHandle::parameters({"controlled", {}})), "serial open submitted");
+        require(handle.open(Rayshining::LaserHandle::parameters("controlled")), "serial open submitted");
         require(until([&] { return handle.isOpen(); }), "serial open completed");
         auto bad = ack;
         bad[bad.size() - 3] = static_cast<char>(bad[bad.size() - 3] ^ 1);

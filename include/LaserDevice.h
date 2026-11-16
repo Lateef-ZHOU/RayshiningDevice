@@ -359,14 +359,14 @@ public:
     ~LaserDevice() override { PreDestruction(); }
 
     // 表单只交端口；协议规格固定，不缓存串口设置或 UI 选择。
-    [[nodiscard]] bool open(const SerialPortInfo &port) { return LaserHandle::open(LaserHandle::parameters(port)); }
+    [[nodiscard]] bool open(const std::string &portName) { return LaserHandle::open(LaserHandle::parameters(portName)); }
     Q_INVOKABLE bool open(const QString &portName)
     {
         if (portName.trimmed().isEmpty()) {
             Q_EMIT logMessage("请选择串口，连接未提交");
             return false;
         }
-        return open(SerialPortInfo{portName.toLocal8Bit().toStdString(), {}});
+        return open(portName.toLocal8Bit().toStdString());
     }
     Q_INVOKABLE QStringList ports() const
     {
