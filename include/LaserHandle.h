@@ -1,4 +1,5 @@
 #pragma once
+#include <vector>
 #include <string>
 #include <memory>
 #include <SerialHandle.h>
@@ -74,10 +75,10 @@ private:
     boost::circular_buffer<char> bytes_{MaxFrameSize + MinFrameSize / 2 - 1};
     QByteArray body_;
 
-    [[nodiscard]] TXRuling onTX(std::span<const unsigned char> view, std::shared_ptr<SerialConn>) const override
+    [[nodiscard]] TXRuling onTX(const std::vector<unsigned char> &payload, std::shared_ptr<SerialConn>) const override
     {
-        const auto body = encode(QByteArray::fromRawData(reinterpret_cast<const char *>(view.data()),
-                                                       static_cast<qsizetype>(view.size())));
+        const auto body = encode(QByteArray::fromRawData(reinterpret_cast<const char *>(payload.data()),
+                                                       static_cast<qsizetype>(payload.size())));
         if (body.isEmpty()) {
             Q_EMIT logMessage("激光器指令主体长度错误，未发送");
             return {};

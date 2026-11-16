@@ -1,3 +1,7 @@
+## 2026-11-17：onTX 接入 vector 只读引用（用户定）
+
+onTX 输入统一为 const std::vector<unsigned char>&，同步传参不复制调用方数组；RX 仍用只读 span。激光器命令编码、串口/网口接线和主线程发送保持。 不新增成员状态；使用相邻本地 HandleCore 源码覆盖，远端锁定版本暂不变，不推送。Windows build-rxspan Release 与 CTest 9/9（含串口、UDP 和 QML）通过。 证据见主程序 docs/maintenance/validation.md 本轮记录。
+
 ## 2026-11-17：网口地址迁移（用户定）
 
 LaserUdpDevice 的固定业务地址改为 PacketProtocol::IPv4Header::Address，从四字节 array 构造；192.168.100.200 ↔ 192.168.100.100、55100 端口和激光业务保持。UDP 测试改用新协议夹具，保留 ARP 学习、回报及关闭发送检查，不保留旧 PcapProtocol 调用。验证见 VALIDATION.md；本地源码覆盖，不推送、不更新板端。
