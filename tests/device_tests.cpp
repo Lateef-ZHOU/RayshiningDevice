@@ -63,7 +63,7 @@ int main(int argc, char **argv)
         require(FakeSerialPort::writes() == std::vector<QByteArray>{QByteArray::fromHex(
             "57484c53000031000024930000009400000095000000960000009700000098000000990000009a0000009b000000acb955")},
             "query matches document bytes");
-        auto lock = std::make_shared<DeviceLock>(QStringLiteral("test"));
+        auto lock = std::make_shared<DeviceLock>("test");
         bool cancelled = false;
         lock->arm([&] { cancelled = true; });
         require(device.tryLock(lock) && !device.readRegisters(Module::Seed, 0, query), "busy query rejected");

@@ -1,3 +1,9 @@
+## 2026-11-17：标准字符串锁名的 UI 边界（用户定）
+
+LaserDeviceT 的 qmlHolder 将 DeviceCore 返回的 UTF-8 std::string 转为 QString/QVariant，设备与命令测试使用标准字符串锁名。未占用仍为无效值，已占用允许空名字；协议、发送、重连和关闭关光行为不变。
+
+Windows/MSVC build-rxspan Release 增量构建及公开头独立编译通过，无编译或链接警告；CTest 9/9（21.80 秒）通过。首次测试进程因现有运行库目录未加入 PATH 报 0xc0000135，补齐 Qt/libserialport/Npcap 路径后重新执行通过，未修改生产逻辑。日志：build-rxspan/holder-string-{build,test}.log；主程序集成、真实 QML 占用者验证和冒烟见主程序维护操作。未操作实物、未执行 Linux/ARM 验证，暂不推送。
+
 ## 2026-11-17：重连保留结果缓冲（用户定）
 
 LaserHandle::connOpen 删除 body_.clear()，保留 bytes_.clear()。每次有效帧交付前按新长度完整写入 body_，不使用旧主体判断成帧；发送、重同步、重连和关闭链不变。更新缓冲生命周期说明，允许旧结果缓冲保留至后续更新或析构。

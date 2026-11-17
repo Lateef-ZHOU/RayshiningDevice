@@ -63,7 +63,7 @@ int main(int argc, char **argv) {
     require(!device.startEmission(Module::Seed, 0, 10, 101, 100), "power above 100 rejected");
     require(!device.startEmission(Module::Seed, 0, 10, -1, 100), "negative power rejected");
     require(FakeSerialPort::writes().size() == count, "invalid commands do not send");
-    auto lock = std::make_shared<DeviceLock>(QStringLiteral("test"));
+    auto lock = std::make_shared<DeviceLock>("test");
     require(device.tryLock(lock), "lock held");
     require(!device.stopEmission(Module::Seed, 0), "manual command respects lock");
     // 后端自身订阅关闭前通知；Device 先撤锁，随后发送关光。

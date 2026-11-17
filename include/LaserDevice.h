@@ -105,7 +105,7 @@ public:
     [[nodiscard]] QVariant qmlHolder() const
     {
         const auto owner = this->holder();
-        return owner ? QVariant(*owner) : QVariant();
+        return owner ? QVariant(QString::fromStdString(*owner)) : QVariant();
     }
 
     bool readRegisters(Module module, int width, const QList<Register> &addresses)
