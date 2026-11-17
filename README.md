@@ -1,3 +1,7 @@
+## 2026-11-17：构造链接收 QObject 父对象（用户定）
+
+LaserHandle 继承 SerialHandle 构造函数；串口和 UDP 设备的 parent 均通过 Device/Handle 链交入 QThread/QObject，在构造时建立父子关系。默认独立构造、成帧、收发和关闭关光链保持；验证见 VALIDATION.md，暂不推送。
+
 ## 2026-11-17：占用者名称的 UI 边界（用户定）
 
 DeviceCore 的占用者名称统一为 UTF-8 std::string；激光 qmlHolder 在现有属性边界转换为 QString/QVariant，保持未占用返回无效值、已占用返回字符串（允许空名字）。命令与设备测试改用标准字符串构造锁。发送、关光、重连和关闭行为保持；验证见 VALIDATION.md，暂不推送。

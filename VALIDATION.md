@@ -1,3 +1,9 @@
+## 2026-11-17：构造链传入 QObject 父对象（用户定）
+
+LaserHandle 继承 SerialHandle 构造函数；Device 将 parent 交入 Handle 链，在 QThread/QObject 构造时建立对象树。没有修改成帧、发送、重连和关闭关光逻辑。
+
+Windows/MSVC build-rxspan Release 增量构建及公开头独立编译通过，CTest 9/9 通过（18.83 秒），包含真实串口/UDP QML 页的后端父对象归属、页面销毁和设备生命周期验证。证据：build-rxspan/constructor-parent-{build,test}.log。未连接实物或更新板端，暂不推送。
+
 ## 2026-11-17：标准字符串锁名的 UI 边界（用户定）
 
 LaserDeviceT 的 qmlHolder 将 DeviceCore 返回的 UTF-8 std::string 转为 QString/QVariant，设备与命令测试使用标准字符串锁名。未占用仍为无效值，已占用允许空名字；协议、发送、重连和关闭关光行为不变。
