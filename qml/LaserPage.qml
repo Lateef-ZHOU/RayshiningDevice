@@ -10,8 +10,8 @@ ModulePage {
     required property var backend
     required property Section connection
     readonly property string kind: "device"
-    readonly property string name: root.backend.displayName
-    readonly property string subtitle: root.backend.subtitle
+    readonly property string name: String(root.backend.displayName)
+    readonly property string subtitle: String(root.backend.subtitle)
     // 借用公共只读资源接口，不暴露具体型号后端或缓存状态。
     readonly property var deviceState: root.backend
     // 当前设备只使用种子地址；表单与回报分开，发令成功不预写设备状态。
