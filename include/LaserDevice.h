@@ -1,4 +1,5 @@
 #pragma once
+#include <string>
 #include <format>
 #include <algorithm>
 #include <array>
@@ -89,8 +90,8 @@ template <HandleLike HandleT>
 class LaserDeviceT : public Device<HandleT>
 {
 public:
-    LaserDeviceT(QString detail, QObject *parent)
-        : Device<HandleT>(QStringLiteral("激光·镭晟"), std::move(detail), parent)
+    LaserDeviceT(const std::string &detail, QObject *parent)
+        : Device<HandleT>("激光·镭晟", detail, parent)
     {
         QObject::connect(this, &HandleT::connectionChanged, this, [this](HandleCore::ResourcePhase phase) {
             if (phase == HandleCore::ResourcePhase::Acquired && this->isOpen())
@@ -344,8 +345,8 @@ class LaserDevice final
 #endif
 {
     Q_OBJECT
-    Q_PROPERTY(QString displayName MEMBER displayName CONSTANT)
-    Q_PROPERTY(QString subtitle MEMBER subtitle CONSTANT)
+    Q_PROPERTY(std::string displayName MEMBER displayName CONSTANT)
+    Q_PROPERTY(std::string subtitle MEMBER subtitle CONSTANT)
     Q_PROPERTY(bool isOpen READ isOpen)
     Q_PROPERTY(QVariant holder READ qmlHolder)
     QML_NAMED_ELEMENT(LaserDevice)
@@ -354,7 +355,7 @@ class LaserDevice final
     using Base = LaserDeviceT<LaserHandle>;
 public:
     static LaserDevice *qmlAttachedProperties(QObject *owner) { return new LaserDevice(owner); }
-    explicit LaserDevice(QObject *parent) : Base(QStringLiteral("RS-1550-300-MINI"), parent)
+    explicit LaserDevice(QObject *parent) : Base("RS-1550-300-MINI", parent)
     { static_assert(FinalDevice<LaserDevice, decltype(&LaserDevice::PreDestruction)>); }
     ~LaserDevice() override { PreDestruction(); }
 

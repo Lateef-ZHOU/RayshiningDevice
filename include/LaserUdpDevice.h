@@ -1,4 +1,5 @@
 #pragma once
+#include <string>
 #include <array>
 #include <PcapHandle.h>
 #include "LaserDevice.h"
@@ -13,8 +14,8 @@ class LaserUdpDevice final
 #endif
 {
     Q_OBJECT
-    Q_PROPERTY(QString displayName MEMBER displayName CONSTANT)
-    Q_PROPERTY(QString subtitle MEMBER subtitle CONSTANT)
+    Q_PROPERTY(std::string displayName MEMBER displayName CONSTANT)
+    Q_PROPERTY(std::string subtitle MEMBER subtitle CONSTANT)
     Q_PROPERTY(bool isOpen READ isOpen)
     Q_PROPERTY(QVariant holder READ qmlHolder)
     Q_PROPERTY(QVariantMap connectionParameters READ connectionParameters CONSTANT)
@@ -24,7 +25,7 @@ class LaserUdpDevice final
     using Base = LaserDeviceT<PcapHandle>;
 public:
     static LaserUdpDevice *qmlAttachedProperties(QObject *owner) { return new LaserUdpDevice(owner); }
-    explicit LaserUdpDevice(QObject *parent) : Base(QStringLiteral("RS-1550-300-MINI"), parent)
+    explicit LaserUdpDevice(QObject *parent) : Base("RS-1550-300-MINI", parent)
     { static_assert(FinalDevice<LaserUdpDevice, decltype(&LaserUdpDevice::PreDestruction)>); }
     ~LaserUdpDevice() override { PreDestruction(); }
     [[nodiscard]] QVariantMap connectionParameters() const
