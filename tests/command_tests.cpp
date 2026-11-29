@@ -21,6 +21,8 @@ int main(int argc, char **argv) {
     using namespace Rayshining;
     FakeSerialPort::reset();
     LaserDevice device(nullptr);
+    const DeviceBase &identity = device;
+    require(&identity.handleView() == static_cast<const HandleBase *>(&device), "laser exposes its own transport");
     require(!device.startEmission(Module::Seed, 0, 10, 100, 100), "offline emission rejected");
     require(device.open(std::string{"controlled"}) && until([&]{ return device.isOpen(); }), "fake connection");
     require(FakeSerialPort::writes().empty(), "connection does not emit or query by itself");
@@ -66,7 +68,7 @@ int main(int argc, char **argv) {
     auto lock = std::make_shared<DeviceLock>("test");
     require(device.tryLock(lock), "lock held");
     require(!device.stopEmission(Module::Seed, 0), "manual command respects lock");
-    // 后端自身订阅关闭前通知；Device 先撤锁，随后发送关光。
+    // 后端自身订阅关闭前通知；型号先释锁，随后发送关光。
     const auto beforeClose = FakeSerialPort::writes().size();
     device.close();
     require(!device.isOpen() && FakeSerialPort::livePorts() == 0, "close releases the connection synchronously");

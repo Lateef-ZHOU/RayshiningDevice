@@ -1,3 +1,5 @@
+镭晟的串口和 UDP 末端共用 `LaserDeviceT<HandleT>`。型号直接继承 HandleT 和 DeviceBase，主动关闭时先释锁，再通过仍可用的连接发送一次关光命令。
+
 ## 2026-11-17：构造链接收 QObject 父对象（用户定）
 
 LaserHandle 继承 SerialHandle 构造函数；串口和 UDP 设备的 parent 均通过 Device/Handle 链交入 QThread/QObject，在构造时建立父子关系。默认独立构造、成帧、收发和关闭关光链保持；验证见 VALIDATION.md，暂不推送。
