@@ -48,7 +48,7 @@ foreach(test reply-tests device-tests telemetry-tests command-tests)
     set_target_properties(${test} PROPERTIES AUTOMOC ON)
     target_include_directories(${test} PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/../include"
         "${lidar_handle_core_SOURCE_DIR}/tests/serial")
-    target_link_libraries(${test} PRIVATE Lidar::Serial Lidar::DeviceCore Boost::circular_buffer Qt6::Qml)
+    target_link_libraries(${test} PRIVATE Lidar::Serial Lidar::OthFamily Boost::circular_buffer Qt6::Qml)
     target_compile_definitions(${test} PRIVATE QT_NO_KEYWORDS)
     if(WIN32)
         target_compile_definitions(${test} PRIVATE LIBSERIALPORT_MSBUILD)

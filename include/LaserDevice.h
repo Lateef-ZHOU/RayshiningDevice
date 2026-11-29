@@ -20,7 +20,7 @@
 #include <QtEndian>
 #include <QtQml/qqmlregistration.h>
 #include <QtQml/qqml.h>
-#include <DeviceBase.h>
+#include <OthFamily/OthDevice.h>
 #include "LaserHandle.h"
 
 namespace Rayshining {
@@ -85,35 +85,22 @@ Q_DECLARE_METATYPE(Rayshining::Reply)
 Q_DECLARE_METATYPE(Rayshining::Module)
 
 namespace Rayshining {
-// 两种传输共用同一套型号业务；只在末端选择 Handle，不新增设备族或第二份解析。
+// 串口和 UDP 末端选择各自的 Handle，共用 OthDevice 的设备锁和本型号的协议解析。
 template <HandleLike HandleT>
-class LaserDeviceT : public HandleT, public DeviceBase
+class LaserDeviceT : public OthDevice<HandleT>
 {
 public:
     LaserDeviceT(const std::string &detail, QObject *parent)
-        : HandleT(parent), DeviceBase("激光·镭晟", detail)
+        : OthDevice<HandleT>("激光·镭晟", detail, parent)
     {
         QObject::connect(this, &HandleT::connectionChanged, this, [this](HandleCore::ResourcePhase phase) {
             if (phase == HandleCore::ResourcePhase::Acquired && this->isOpen())
                 telemetry_ = {};
             else if (phase == HandleCore::ResourcePhase::AboutToRelease) {
-                this->dropLock(); // 关光命令会验锁，主动关闭先归还设备令牌。
                 (void)stopEmission(Module::Seed, 0);
             }
         });
     }
-    [[nodiscard]] bool isOpen() const noexcept final { return HandleT::isOpen(); }
-
-    using DeviceBase::handleView;
-    [[nodiscard]] const HandleBase &handleView() const & noexcept final { return *this; }
-
-    // Qt 属性边界：无效 QVariant 表示未占用，QString（含空串）表示占用。
-    [[nodiscard]] QVariant qmlHolder() const
-    {
-        const auto owner = this->holder();
-        return owner ? QVariant(QString::fromStdString(*owner)) : QVariant();
-    }
-
     bool readRegisters(Module module, int width, const QList<Register> &addresses)
     {
         if ((module != Module::Seed && module != Module::Amplifier) || width < 0 || width > 5
@@ -162,13 +149,6 @@ public:
     virtual void replyReady(RxTime at, const Rayshining::Reply &reply) = 0;
     // 同包最多一次完整快照。八值均使用本包时刻；尚未收到过的量为 NaN。
     virtual void telemetryReady(RxTime at, Rayshining::Module module, const QVariantMap &values) = 0;
-
-protected:
-    void PreDestruction() noexcept override
-    {
-        HandleT::close();
-        DeviceBase::PreDestruction();
-    }
 
 private:
     [[nodiscard]] bool sendCommand(Module module, Command command, int width, const QByteArray &data)

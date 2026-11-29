@@ -31,6 +31,14 @@ if(NOT TARGET Lidar::DeviceCore)
         GIT_TAG 040ee207bbe9556a1b9b8cbd8117e7c93fbc3001)
     FetchContent_MakeAvailable(lidar_device_core)
 endif()
+if(NOT TARGET Lidar::OthFamily)
+    include(FetchContent)
+    FetchContent_Declare(lidar_othfamily
+        GIT_REPOSITORY https://github.com/Lateef-ZHOU/TaskCore.git
+        GIT_TAG 47911a0e277d54a74effc21b9dffe6b54611e1cd
+        SOURCE_SUBDIR optional/oth-family)
+    FetchContent_MakeAvailable(lidar_othfamily)
+endif()
 if(NOT TARGET Lidar::UICore)
     FetchContent_Declare(lidar_uicore
         GIT_REPOSITORY https://github.com/Lateef-ZHOU/UICore.git
@@ -66,7 +74,7 @@ set_target_properties(RayshiningDevice PROPERTIES AUTOMOC ON)
 target_include_directories(RayshiningDevice PUBLIC include)
 target_compile_features(RayshiningDevice PUBLIC cxx_std_20)
 target_compile_definitions(RayshiningDevice PUBLIC QT_NO_KEYWORDS)
-target_link_libraries(RayshiningDevice PUBLIC Lidar::Serial Lidar::Pcap Lidar::DeviceCore Boost::circular_buffer Lidar::ChartCore)
+target_link_libraries(RayshiningDevice PUBLIC Lidar::Serial Lidar::Pcap Lidar::OthFamily Boost::circular_buffer Lidar::ChartCore)
 if(MSVC)
     target_compile_options(RayshiningDevice PRIVATE /W4 /utf-8)
     get_target_property(sources RayshiningDevice SOURCES)

@@ -8,6 +8,14 @@
 #include <LaserDevice.h>
 #include "FakeSerialPort.h"
 namespace {
+class Prototype final : public OthCollector
+{
+    [[nodiscard]] bool settled() const override { return false; }
+    [[nodiscard]] std::vector<std::vector<unsigned char>> buildStart() const override { return {}; }
+    [[nodiscard]] int timeoutMs() const override { return NoWatchdogMs; }
+    void onFeed(const Feed &, RxTime) override {}
+};
+static_assert(StationaryObject<Prototype>);
 int checks = 0;
 void require(bool v, const char *text) { ++checks; if (!v) { std::cerr << text << '\n'; std::exit(1); } }
 template<class F> bool until(F f) {
@@ -66,9 +74,18 @@ int main(int argc, char **argv) {
     require(!device.startEmission(Module::Seed, 0, 10, -1, 100), "negative power rejected");
     require(FakeSerialPort::writes().size() == count, "invalid commands do not send");
     auto lock = std::make_shared<DeviceLock>("test");
-    require(device.tryLock(lock), "lock held");
+    OthFamily &family = device;
+    require(&family.deviceView() == &identity && device.tryLock(lock), "family view shares the laser lock");
+    bool completed = false;
+    const auto beforeTask = FakeSerialPort::writes().size();
+    require(!family.begin(std::make_shared<Prototype>(), [&](auto) { completed = true; }, lock),
+            "connected laser rejected a non-null task");
+    family.stop(lock);
+    QCoreApplication::sendPostedEvents(&device);
+    require(!completed && device.holder() && FakeSerialPort::writes().size() == beforeTask,
+            "rejected task and withdrawal left the manual transport and lock alone");
     require(!device.stopEmission(Module::Seed, 0), "manual command respects lock");
-    // 后端自身订阅关闭前通知；型号先释锁，随后发送关光。
+    // 族层先释锁，型号随后发送关光。
     const auto beforeClose = FakeSerialPort::writes().size();
     device.close();
     require(!device.isOpen() && FakeSerialPort::livePorts() == 0, "close releases the connection synchronously");

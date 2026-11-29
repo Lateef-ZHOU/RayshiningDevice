@@ -1,4 +1,4 @@
-镭晟的串口和 UDP 末端共用 `LaserDeviceT<HandleT>`。型号直接继承 HandleT 和 DeviceBase，主动关闭时先释锁，再通过仍可用的连接发送一次关光命令。
+镭晟的串口和 UDP 末端共用 `LaserDeviceT<HandleT>`。型号继承 OthDevice<HandleT>，任务下单统一拒收，手动指令由型号发送。主动关闭时先释锁，再通过仍可用的连接发送一次关光命令。
 
 ## 2026-11-17：构造链接收 QObject 父对象（用户定）
 
@@ -123,7 +123,7 @@ UDP 的一个数据报就是一个 WHLS 主体：地址、命令、脉宽号、�
 - `Protocol.h`：CRC-16/MODBUS、帧长度校验及原样数据区封装。CRC 初值 FFFF、反射多项式 A001；范围为模块地址至数据末尾，线上高字节先发。空输入保留初值 FFFF。
 - `LaserHandle.h` 的 onRX 持有容量 65553（最大帧 65548 + 分块上限 6 - 1）的环形缓冲，按最多六字节追加并检查 WHLS、声明长度、帧尾与 CRC。坏候选只丢一个字节重同步；找到一帧即保存连续主体并返回 Decode，剩余候选等待下一块非空输入。每次 connOpen 清空旧缓冲，独立 Framer.h 已删除。
 - `LaserHandle.h`：复用 HandleCore 的 SerialHandle。RX 交出已验证并去除外层帧头尾的报文主体；TX 接收相同格式的主体，检查长度后由 Handle 调用 `encode(body)` 补 WHLS、CRC16 和 0x55。parameters 提供 115200/8N1/无流控参数。现有 start 仍接收 SerialParams，调用方应采用该参数工厂。
-- `LaserDevice.h`：本型号的模块/命令/寄存器枚举、回复值类型和语义解析均在此定义；寄存器格式映射为类内私有静态函数，供查询校验和解析共用。两个 final C++ 官邸通过同仓 LaserDeviceT 复用 DeviceBase、命令与解析；串口持有唯一 LaserHandle，UDP 持有唯一 PcapHandle，不包装第二个业务设备或复制解析器。现有 Device 模板强制配套 Collector，本型号暂不参加任务，因此不造空 Collector 或新设备族。借用 DeviceBase 的身份、状态、锁和日志源契约，未修改 DeviceCore。
+- `LaserDevice.h`：本型号的模块/命令/寄存器枚举、回复值类型和语义解析均在此定义；寄存器格式映射为类内私有静态函数，供查询校验和解析共用。两个 final C++ 官邸通过同仓 LaserDeviceT 复用 DeviceBase、命令与解析；串口持有唯一 LaserHandle，UDP 持有唯一 PcapHandle，不包装第二个业务设备或复制解析器。型号通过 OthDevice 接入 OthFamily，复用设备身份、连接状态、锁和日志源。
 - 回调 RxTime 是触发本次交付的读取块观测时间；重同步积压帧使用后续触发字节的读取时刻，不冒充硬件时刻，不重入 onRX。
 - 最大数据长度 65535、最小帧长 13、最大帧长 65548。每次追加后先处理候选，达到最大帧长时必然验证或丢弃坏头，因此合法最大帧不会因覆盖而损失头部。移除前缀不搬移剩余字节；有效帧直接从环中复制主体一次，不先复制完整帧再裁剪。
 - 成帧与 Handle 层不检查命令的业务合法性、模块能力或数据区字段含义。长度字节可表达的所有值均在容量内；坏长度声明过大时会等待收齐再重新同步，未加入帧超时或内部候选头抢占。数据停止时不会自行完成。
