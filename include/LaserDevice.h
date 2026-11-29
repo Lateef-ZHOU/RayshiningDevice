@@ -189,7 +189,7 @@ private:
         }
         return std::nullopt;
     }
-    void onData(std::span<const unsigned char> bytes, RxTime at) final
+    std::optional<OthCollector::Feed> onStream(std::span<const unsigned char> bytes, RxTime at) final
     {
         const auto body = QByteArray::fromRawData(reinterpret_cast<const char *>(bytes.data()),
                                                 static_cast<qsizetype>(bytes.size()));
@@ -197,37 +197,37 @@ private:
         constexpr qsizetype metadataSize = HeaderSize - FrameHeadSize;
         if (body.size() < metadataSize || body.size() != metadataSize + readBe16(body[4], body[5])) {
             Q_EMIT this->logMessage("激光器回包主体长度不符");
-            return;
+            return std::nullopt;
         }
         const auto module = static_cast<Module>(readBe16(body[0], body[1]));
         if (module != Module::Seed && module != Module::Amplifier) {
             Q_EMIT this->logMessage("激光器回包模块地址未定义");
-            return;
+            return std::nullopt;
         }
         const auto command = static_cast<Command>(static_cast<quint8>(body[2]));
         const auto width = static_cast<quint8>(body[3]);
         if (width > 5) {
             Q_EMIT this->logMessage("激光器回包脉宽号超出 0..5");
-            return;
+            return std::nullopt;
         }
         Reply reply{module, command, width, {}};
         switch (command) {
         case Command::ModeReply: case Command::ChannelReply:
             if (module != Module::Seed || width != 0) {
                 Q_EMIT this->logMessage("激光器模式/光开关确认的地址与脉宽号必须为 0");
-                return;
+                return std::nullopt;
             }
             [[fallthrough]];
         case Command::EmitReply: case Command::StopReply:
             if (body.size() != metadataSize) {
                 Q_EMIT this->logMessage("激光器命令确认不应携带数据");
-                return;
+                return std::nullopt;
             }
             break;
         case Command::ReadReply: {
             if (body.size() == metadataSize || (body.size() - metadataSize) % 8 != 0) {
                 Q_EMIT this->logMessage("激光器读取回包必须包含完整的 8 字节寄存器记录");
-                return;
+                return std::nullopt;
             }
             reply.readings.reserve(static_cast<std::size_t>((body.size() - metadataSize) / 8));
             for (qsizetype offset = metadataSize; offset < body.size(); offset += 8) {
@@ -236,7 +236,7 @@ private:
                 const auto valueFormat = format(address);
                 if (!valueFormat) {
                     Q_EMIT this->logMessage(std::format("激光器回包含未定义寄存器 0x{:08x}", rawAddress));
-                    return;
+                    return std::nullopt;
                 }
                 const auto *data = body.constData() + offset + 4;
                 RegisterValue value;
@@ -248,7 +248,7 @@ private:
                     const auto number = qFromLittleEndian<quint32>(data);
                     if (address == Register::WidthIndex && number > 5) {
                         Q_EMIT this->logMessage("激光器脉宽号寄存器超出 0..5");
-                        return;
+                        return std::nullopt;
                     }
                     value = number;
                     break;
@@ -257,7 +257,7 @@ private:
                     const auto number = std::bit_cast<float>(qFromLittleEndian<quint32>(data));
                     if (!std::isfinite(number)) {
                         Q_EMIT this->logMessage("激光器回包含非有限浮点值");
-                        return;
+                        return std::nullopt;
                     }
                     value = number;
                     break;
@@ -268,7 +268,7 @@ private:
                 case Format::Emission:
                     if (static_cast<quint8>(data[0]) > 1) {
                         Q_EMIT this->logMessage("激光器回包出光状态未定义");
-                        return;
+                        return std::nullopt;
                     }
                     value = static_cast<EmissionState>(static_cast<quint8>(data[0]));
                     break;
@@ -276,7 +276,7 @@ private:
                     const auto flag = static_cast<quint8>(data[0]);
                     if (flag != 0 && flag != 0x80) {
                         Q_EMIT this->logMessage("激光器回包脉宽可选标记未定义");
-                        return;
+                        return std::nullopt;
                     }
                     // 文档查询示例的字段例外：首字节标记 + 后三字节大端脉宽。
                     value = PulseWidthOption{flag == 0x80, qFromBigEndian<quint32>(data) & 0x00ffffffu};
@@ -289,7 +289,7 @@ private:
         }
         default:
             Q_EMIT this->logMessage("激光器回包命令未定义或属于请求命令");
-            return;
+            return std::nullopt;
         }
         // 先验证整包，再更新缓存，坏包不会留下前半段测量。缓存与 UI 交付均在主线程。
         QMetaObject::invokeMethod(this, [this, at, reply = std::move(reply)]() mutable {
@@ -327,6 +327,7 @@ private:
                         {"pa3Current", values.pa3Current}, {"sdCurrent", values.sdCurrent},
                         {"voltage", values.voltage}, {"pztOffset", values.pztOffset}});
         }, Qt::QueuedConnection);
+        return OthCollector::Feed{};
     }
     std::array<Telemetry, 2> telemetry_; // 种子/放大各一份完整缓存；仅主线程读写，不保存图表历史。
 };

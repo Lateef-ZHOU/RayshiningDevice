@@ -8,14 +8,6 @@
 #include <LaserDevice.h>
 #include "FakeSerialPort.h"
 namespace {
-class Prototype final : public OthCollector
-{
-    [[nodiscard]] bool settled() const override { return false; }
-    [[nodiscard]] std::vector<std::vector<unsigned char>> buildStart() const override { return {}; }
-    [[nodiscard]] int timeoutMs() const override { return NoWatchdogMs; }
-    void onFeed(const Feed &, RxTime) override {}
-};
-static_assert(StationaryObject<Prototype>);
 int checks = 0;
 void require(bool v, const char *text) { ++checks; if (!v) { std::cerr << text << '\n'; std::exit(1); } }
 template<class F> bool until(F f) {
@@ -78,7 +70,7 @@ int main(int argc, char **argv) {
     require(&family.deviceView() == &identity && device.tryLock(lock), "family view shares the laser lock");
     bool completed = false;
     const auto beforeTask = FakeSerialPort::writes().size();
-    require(!family.begin(std::make_shared<Prototype>(), [&](auto) { completed = true; }, lock),
+    require(!family.begin(std::make_shared<OthCollector>(), [&](auto) { completed = true; }, lock),
             "connected laser rejected a non-null task");
     family.stop(lock);
     QCoreApplication::sendPostedEvents(&device);

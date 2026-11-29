@@ -1,4 +1,4 @@
-镭晟的串口和 UDP 末端共用 `LaserDeviceT<HandleT>`。型号继承 OthDevice<HandleT>，任务下单统一拒收，手动指令由型号发送。主动关闭时先释锁，再通过仍可用的连接发送一次关光命令。
+镭晟的串口和 UDP 末端共用 `LaserDeviceT<HandleT>`。型号通过 `OthDevice<HandleT>` 使用公共 `Device<HandleT, OthCollector>`。族任务拒收，手动指令由型号发送。公共 Device 将收包交给型号的 onStream 解析和发布。主动关闭时先释锁，再通过仍可用的连接发送一次关光命令。
 
 ## 2026-11-17：构造链接收 QObject 父对象（用户定）
 
@@ -141,7 +141,7 @@ UDP 的一个数据报就是一个 WHLS 主体：地址、命令、脉宽号、�
 
 主体相对偏移 0/2/3/4/6 分别对应以上字段。地址和数据长度仍保留大端原始字节，数据区不作数值解释；正文中的 WHLS/55 不会被删除。空数据确认仍有 6 字节，例如模式切换确认上交 `00 00 B7 00 00 00`，不会退化成空数组。
 
-官邸的 `LaserDeviceT` 直接重写 Handle 的 `onData`，在收包线程解释主体；失败处触发继承的 `logMessage` 后返回，不通过返回值中转错误字符串。整包验证成功后，以官邸为上下文排队到主线程处理：非绘图状态经 `replyReady` 交出，绘图量更新缓存后经 `telemetryReady` 交一次完整快照。不另设公开解码入口或独立回复文件，出现实际复用需求时再抽取。串口成帧器同步接收 `const std::function<void(const QByteArray &, RxTime)> &`，不保存交付回调或输入视图。发送同样使用主体格式：官邸调用 `makeBody` 只组地址、命令、脉宽号、长度和数据；Handle 负责完整线上封装，不接受完整帧作为下行接口。`encode(body)` 只用于 Handle 成帧及线上帧验证工具。
+公共 Device 的 `onData` 将主体和时间戳交给 `LaserDeviceT::onStream`。型号在收包线程解析并校验整包，失败时记录原因并返回空，成功时返回 `std::monostate`。整包验证成功后，以官邸为上下文排队到主线程处理：非绘图状态经 `replyReady` 交出，绘图量更新缓存后经 `telemetryReady` 交一次完整快照。不另设公开解码入口或独立回复文件，出现实际复用需求时再抽取。串口成帧器同步接收 `const std::function<void(const QByteArray &, RxTime)> &`，不保存交付回调或输入视图。发送同样使用主体格式：官邸调用 `makeBody` 只组地址、命令、脉宽号、长度和数据；Handle 负责完整线上封装，不接受完整帧作为下行接口。`encode(body)` 只用于 Handle 成帧及线上帧验证工具。
 
 ## C++ 官邸接口与数据
 
