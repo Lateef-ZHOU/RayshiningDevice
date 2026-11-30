@@ -1,4 +1,5 @@
 #pragma once
+#include <type_traits>
 #include <vector>
 #include <string>
 #include <memory>
@@ -13,7 +14,6 @@ class LaserHandle : public SerialHandle<MinFrameSize / 2>
     Q_OBJECT
 public:
     using SerialHandle::SerialHandle;
-    ~LaserHandle() override = default;
 
     // 固定协议串口规格，调用者只提供端口；连接快照仍由 HandleBase 持有。
     [[nodiscard]] static SerialParams parameters(const std::string &portName)
@@ -29,6 +29,8 @@ Q_SIGNALS:
     void logMessage(const std::string &text) const final;
 
 protected:
+    ~LaserHandle() override = default;
+
     // 每块最多半个最小帧，至多返回一帧；长坏帧重同步后的积压等下一块非空输入。
     [[nodiscard]] RXRuling onRX(std::span<const unsigned char> view, RxTime at, std::shared_ptr<SerialConn>) override
     {
@@ -88,3 +90,5 @@ private:
     }
 };
 }
+
+static_assert(!std::is_destructible_v<Rayshining::LaserHandle>);

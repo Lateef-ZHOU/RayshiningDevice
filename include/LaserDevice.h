@@ -150,6 +150,10 @@ public:
     // 同包最多一次完整快照。八值均使用本包时刻；尚未收到过的量为 NaN。
     virtual void telemetryReady(RxTime at, Rayshining::Module module, const QVariantMap &values) = 0;
 
+
+protected:
+    ~LaserDeviceT() override = default;
+
 private:
     [[nodiscard]] bool sendCommand(Module module, Command command, int width, const QByteArray &data)
     {
@@ -385,3 +389,5 @@ private:
 };
 }
 QML_DECLARE_TYPEINFO(Rayshining::LaserDevice, QML_HAS_ATTACHED_PROPERTIES)
+
+static_assert(!std::is_destructible_v<Rayshining::LaserDeviceT<::Handle<int, int>>>);
