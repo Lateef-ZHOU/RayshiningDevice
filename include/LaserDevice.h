@@ -1,4 +1,5 @@
 #pragma once
+#include "ObjectPolicy.h"
 #include <string>
 #include <format>
 #include <algorithm>
@@ -386,7 +387,8 @@ Q_SIGNALS:
 private:
     void PreDestruction() noexcept final
     {
-        static_assert(FinalDevice<LaserDevice, decltype(&LaserDevice::PreDestruction)>);
+        static_assert(FinalLifecycleLayer<LaserDevice, decltype(&LaserDevice::PreDestruction),
+                                          HandleBase, DeviceBase>);
         Base::PreDestruction();
     }
 };

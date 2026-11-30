@@ -1,4 +1,5 @@
 #pragma once
+#include "ObjectPolicy.h"
 #include <string>
 #include <array>
 #include <PcapHandle.h>
@@ -58,7 +59,8 @@ Q_SIGNALS:
 private:
     void PreDestruction() noexcept final
     {
-        static_assert(FinalDevice<LaserUdpDevice, decltype(&LaserUdpDevice::PreDestruction)>);
+        static_assert(FinalLifecycleLayer<LaserUdpDevice, decltype(&LaserUdpDevice::PreDestruction),
+                                          HandleBase, DeviceBase>);
         Base::PreDestruction();
     }
 
