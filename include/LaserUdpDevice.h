@@ -25,8 +25,7 @@ class LaserUdpDevice final
     using Base = LaserDeviceT<PcapHandle>;
 public:
     static LaserUdpDevice *qmlAttachedProperties(QObject *owner) { return new LaserUdpDevice(owner); }
-    explicit LaserUdpDevice(QObject *parent) : Base("RS-1550-300-MINI", parent)
-    { static_assert(FinalDevice<LaserUdpDevice, decltype(&LaserUdpDevice::PreDestruction)>); }
+    explicit LaserUdpDevice(QObject *parent) : Base("RS-1550-300-MINI", parent) {}
     ~LaserUdpDevice() override { PreDestruction(); }
     [[nodiscard]] QVariantMap connectionParameters() const
     {
@@ -57,7 +56,11 @@ Q_SIGNALS:
     void replyReady(RxTime at, const Rayshining::Reply &reply) override;
     void telemetryReady(RxTime at, Rayshining::Module module, const QVariantMap &values) override;
 private:
-    void PreDestruction() noexcept final { Base::PreDestruction(); }
+    void PreDestruction() noexcept final
+    {
+        static_assert(FinalDevice<LaserUdpDevice, decltype(&LaserUdpDevice::PreDestruction)>);
+        Base::PreDestruction();
+    }
 
     // 选项与下标共用同一次枚举；不缓存连接表单或第二份运行参数。
     static const std::vector<NetworkInterfaceInfo> &interfaces()

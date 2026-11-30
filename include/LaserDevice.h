@@ -353,8 +353,7 @@ class LaserDevice final
     using Base = LaserDeviceT<LaserHandle>;
 public:
     static LaserDevice *qmlAttachedProperties(QObject *owner) { return new LaserDevice(owner); }
-    explicit LaserDevice(QObject *parent) : Base("RS-1550-300-MINI", parent)
-    { static_assert(FinalDevice<LaserDevice, decltype(&LaserDevice::PreDestruction)>); }
+    explicit LaserDevice(QObject *parent) : Base("RS-1550-300-MINI", parent) {}
     ~LaserDevice() override { PreDestruction(); }
 
     // 表单只交端口；协议规格固定，不缓存串口设置或 UI 选择。
@@ -385,7 +384,11 @@ Q_SIGNALS:
     void replyReady(RxTime at, const Rayshining::Reply &reply) override;
     void telemetryReady(RxTime at, Rayshining::Module module, const QVariantMap &values) override;
 private:
-    void PreDestruction() noexcept final { Base::PreDestruction(); }
+    void PreDestruction() noexcept final
+    {
+        static_assert(FinalDevice<LaserDevice, decltype(&LaserDevice::PreDestruction)>);
+        Base::PreDestruction();
+    }
 };
 }
 QML_DECLARE_TYPEINFO(Rayshining::LaserDevice, QML_HAS_ATTACHED_PROPERTIES)
