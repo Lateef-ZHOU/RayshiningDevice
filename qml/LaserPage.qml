@@ -140,7 +140,7 @@ ModulePage {
         title: qsTr("种子模块")
         contentItem: LaserTelemetryChart {
             id: seedChart
-            configuration: ({temperature: {minimum: 0, maximum: 80}, current: {minimum: 0, maximum: 5}, voltage: {minimum: 0, maximum: 30}, windowSeconds: 120, capacity: 7200})
+            configuration: ({temperature: {minimum: 0, maximum: 80}, current: {minimum: 0, maximum: 5}, voltage: {minimum: 0, maximum: 30}, intervalSeconds: statusTimer.interval / 1000, capacity: 7200})
         }
     }]
     sections: [connection, seedStatus]
