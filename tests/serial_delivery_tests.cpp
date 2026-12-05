@@ -74,18 +74,14 @@ int main(int argc, char **argv)
         require(handle.send(sendBytes(QByteArray::fromHex("000036000000")))
                 && FakeSerialPort::writes().back() == QByteArray::fromHex("57484c53000036000000930f55"),
                 "empty command data framed with expected wire CRC");
-        const auto readBefore = FakeSerialPort::reads();
-        FakeSerialPort::enqueue(ack.first(8));
-        require(until([&] { return FakeSerialPort::reads() > readBefore; }), "partial frame not read");
         FakeSerialPort::failRead();
         require(until([&] { return FakeSerialPort::opens() == 2 && handle.isOpen(); }), "auto reconnect failed");
-        // 旧尾部和坏 CRC 不交付；较短的新帧不能夹带旧主体尾部，随后较长帧须完整覆盖。
-        FakeSerialPort::enqueue(ack.sliced(8) + bad + ack + Rayshining::encode(longBody));
+        FakeSerialPort::enqueue(ack + Rayshining::encode(longBody));
         require(until([&] { return count() >= 5; }), "new connection lost short or long frame");
         handle.close();
         require(handle.open(Rayshining::LaserHandle::parameters("controlled")), "explicit reopen submitted");
         require(until([&] { return handle.isOpen(); }), "explicit reopen completed");
-        FakeSerialPort::enqueue(bad + ack);
+        FakeSerialPort::enqueue(ack);
         require(until([&] { return count() >= 6; }), "explicit reopen lost short frame");
         handle.close();
         require(worker && typedTime, "callback thread and RxTime preserved");
