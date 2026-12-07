@@ -3,7 +3,7 @@
 #include <string>
 #include <array>
 #include <PcapHandle.h>
-#include "LaserDevice.h"
+#include "LaserDeviceT.h"
 
 namespace Rayshining {
 // 桥接 UDP 的载荷就是协议主体，不再套 WHLS 或第二层业务信封。

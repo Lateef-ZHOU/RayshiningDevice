@@ -1,5 +1,9 @@
 镭晟的串口和 UDP 末端共用 `LaserDeviceT<HandleT>`。型号通过 `OthDevice<HandleT>` 使用公共 `Device<HandleT, OthCollector>`。族任务拒收，手动指令由型号发送。公共 Device 将收包交给型号的 onStream 解析和发布。主动关闭时先释锁，再通过仍可用的连接发送一次关光命令。
 
+## 2026-12-07 UDP 独立构建（用户定）
+
+`RAYSHINING_WITH_SERIAL` 默认开启，继续编入串口后端和 `LaserModule`。纯 UDP 应用关闭该选项并启用 HandleCore 的 Pcap，`Lidar.Rayshining` 保留 `LaserUdpModule` 及共用页面。协议类型与 `LaserDeviceT` 由 `LaserDeviceT.h` 提供，UDP 后端直接依赖此头。
+
 ## 2026-11-17：构造链接收 QObject 父对象（用户定）
 
 LaserHandle 继承 SerialHandle 构造函数；串口和 UDP 设备的 parent 均通过 Device/Handle 链交入 QThread/QObject，在构造时建立父子关系。默认独立构造、成帧、收发和关闭关光链保持；验证见 VALIDATION.md，暂不推送。

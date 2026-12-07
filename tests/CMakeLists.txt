@@ -1,3 +1,27 @@
+set(headers LaserProtocol LaserDeviceT LaserUdpDevice)
+if(RAYSHINING_WITH_SERIAL)
+    list(APPEND headers LaserHandle LaserDevice)
+endif()
+foreach(header IN LISTS headers)
+    file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/header_${header}.cpp" "#include <${header}.h>\n")
+    add_library(header-${header} OBJECT "${CMAKE_CURRENT_BINARY_DIR}/header_${header}.cpp")
+    target_link_libraries(header-${header} PRIVATE Lidar::RayshiningDevice)
+endforeach()
+
+add_executable(udp-tests udp_tests.cpp "${lidar_handle_core_SOURCE_DIR}/tests/pcap/FakePcap.cpp")
+target_include_directories(udp-tests PRIVATE "${lidar_handle_core_SOURCE_DIR}/tests/pcap")
+target_link_libraries(udp-tests PRIVATE Lidar::RayshiningDevice)
+add_test(NAME udp COMMAND udp-tests)
+set_tests_properties(udp PROPERTIES TIMEOUT 20)
+if(WIN32)
+    set_property(TEST udp APPEND PROPERTY ENVIRONMENT_MODIFICATION
+        "PATH=path_list_prepend:$<TARGET_FILE_DIR:HandlePcapDependency>")
+endif()
+
+if(NOT RAYSHINING_WITH_SERIAL)
+    return()
+endif()
+
 add_executable(protocol-tests protocol_tests.cpp)
 target_include_directories(protocol-tests PRIVATE "${lidar_handle_core_SOURCE_DIR}/tests/serial")
 target_link_libraries(protocol-tests PRIVATE Lidar::RayshiningDevice)
@@ -44,6 +68,7 @@ foreach(test reply-tests device-tests telemetry-tests command-tests)
     target_sources(${test} PRIVATE
         "${CMAKE_CURRENT_SOURCE_DIR}/../include/LaserHandle.h"
         "${CMAKE_CURRENT_SOURCE_DIR}/../include/LaserDevice.h"
+        "${CMAKE_CURRENT_SOURCE_DIR}/../include/LaserDeviceT.h"
         "${lidar_handle_core_SOURCE_DIR}/tests/serial/FakeSerialPort.cpp")
     set_target_properties(${test} PROPERTIES AUTOMOC ON)
     target_include_directories(${test} PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/../include"
@@ -79,18 +104,7 @@ set_tests_properties(qml PROPERTIES TIMEOUT 30
 if(WIN32)
     set_property(TEST qml APPEND PROPERTY ENVIRONMENT "QT_QPA_FONTDIR=$ENV{WINDIR}/Fonts")
 endif()
-foreach(header LaserProtocol LaserHandle LaserDevice LaserUdpDevice)
-    file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/header_${header}.cpp" "#include <${header}.h>\n")
-    add_library(header-${header} OBJECT "${CMAKE_CURRENT_BINARY_DIR}/header_${header}.cpp")
-    target_link_libraries(header-${header} PRIVATE Lidar::RayshiningDevice)
-endforeach()
-
-add_executable(udp-tests udp_tests.cpp "${lidar_handle_core_SOURCE_DIR}/tests/pcap/FakePcap.cpp")
-target_include_directories(udp-tests PRIVATE "${lidar_handle_core_SOURCE_DIR}/tests/pcap")
-target_link_libraries(udp-tests PRIVATE Lidar::RayshiningDevice)
-add_test(NAME udp COMMAND udp-tests)
-set_tests_properties(udp PROPERTIES TIMEOUT 20)
 if(WIN32)
-    set_property(TEST protocol qml udp APPEND PROPERTY ENVIRONMENT_MODIFICATION
+    set_property(TEST protocol qml APPEND PROPERTY ENVIRONMENT_MODIFICATION
         "PATH=path_list_prepend:$<TARGET_FILE_DIR:HandlePcapDependency>")
 endif()

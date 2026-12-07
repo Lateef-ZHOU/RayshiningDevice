@@ -1,3 +1,7 @@
+## 2026-12-07 UDP 独立构建（用户定）
+
+Windows/MSVC 用本地源码接入主程序的纯 UDP Release 构建，四设备三任务装配和 8 秒离屏启动通过，正式 exe 未导入 libserialport。设备生命周期探针在全量配置下完成构建，包含镭晟串口和 UDP 后端、两种页面。镭晟独立 QML 回归继续暂缓。证据见主程序维护操作。
+
 ## 2026-11-17：构造链传入 QObject 父对象（用户定）
 
 LaserHandle 继承 SerialHandle 构造函数；Device 将 parent 交入 Handle 链，在 QThread/QObject 构造时建立对象树。没有修改成帧、发送、重连和关闭关光逻辑。
