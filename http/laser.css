@@ -1,0 +1,12 @@
+.laser-plots { overflow-y: auto; }
+.laser-plots .chart { min-height: 150px; }
+.laser-fields, .laser-buttons {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 7px;
+    align-items: end;
+}
+.laser-fields label { display: grid; gap: 3px; color: var(--muted); font-size: 12px; }
+.laser-rail button, .laser-rail select, .laser-rail input { min-height: 32px; width: 100%; }
+.laser-rail #notice { margin: 0; }
+#emission[data-active="true"], #alarms[data-active="true"] { color: #ffb3ae; }

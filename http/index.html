@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="color-scheme" content="dark">
+    <title>镭晟激光 · LiDAR</title>
+    <link rel="stylesheet" href="/style.css">
+    <link rel="stylesheet" href="/trend.css">
+    <link rel="stylesheet" href="/laser.css">
+    <script src="/laser.js" type="module"></script>
+</head>
+<body>
+    <main class="device-page">
+        <section class="trends laser-plots" aria-label="种子模块趋势">
+            <article class="chart">
+                <header>
+                    <h2>温度</h2>
+                    <div class="legend">
+                        <span class="key" data-series="laserTemperature">激光器</span>
+                        <span class="key" data-series="mcuTemperature">MCU</span>
+                    </div>
+                </header>
+                <div id="temperature" class="trend-plot" role="img" aria-label="激光器与 MCU 温度趋势，单位摄氏度"></div>
+            </article>
+            <article class="chart">
+                <header>
+                    <h2>电流</h2>
+                    <div class="legend">
+                        <span class="key" data-series="sdCurrent">SD</span>
+                        <span class="key" data-series="pa1Current">PA1</span>
+                        <span class="key" data-series="pa2Current">PA2</span>
+                        <span class="key" data-series="pa3Current">PA3</span>
+                    </div>
+                </header>
+                <div id="current" class="trend-plot" role="img" aria-label="种子与放大级电流趋势，单位安培"></div>
+            </article>
+            <article class="chart">
+                <header>
+                    <h2>电压</h2>
+                    <div class="legend">
+                        <span class="key" data-series="voltage">供电</span>
+                        <span class="key" data-series="pztOffset">PZT 偏移</span>
+                    </div>
+                </header>
+                <div id="voltage" class="trend-plot" role="img" aria-label="供电电压与 PZT 偏移趋势，单位伏特"></div>
+            </article>
+        </section>
+        <aside class="device-rail laser-rail" aria-label="镭晟激光侧栏">
+            <details class="device-section" open>
+                <summary>设备连接</summary>
+                <div class="device-section-body">
+                    <dl>
+                        <div><dt>型号</dt><dd id="model">—</dd></div>
+                        <div><dt>序列号</dt><dd id="serial">—</dd></div>
+                        <div><dt>串口</dt><dd id="port">—</dd></div>
+                        <div><dt>状态</dt><dd><output id="link" data-phase="offline" aria-live="polite">未连接</output></dd></div>
+                    </dl>
+                </div>
+            </details>
+            <details class="device-section" open>
+                <summary>激光状态</summary>
+                <div class="device-section-body">
+                    <dl class="readout-grid" style="align-items: start">
+                        <div><dt>激光输出</dt><dd id="emission">—</dd></div>
+                        <div><dt>模式</dt><dd id="mode-readback">—</dd></div>
+                        <div><dt>脉宽</dt><dd id="width-readback">—</dd></div>
+                        <div><dt>频率</dt><dd id="frequency-readback">—</dd></div>
+                        <div><dt>功率</dt><dd id="power-readback">—</dd></div>
+                        <div><dt>报警</dt><dd id="alarms">—</dd></div>
+                    </dl>
+                </div>
+            </details>
+            <details class="device-section" open>
+                <summary>设备控制</summary>
+                <div class="device-section-body">
+                    <div class="laser-fields">
+                        <label>脉宽（ns）<select id="width" disabled></select></label>
+                        <button id="refresh" type="button" disabled>更新</button>
+                        <label>频率（kHz）<select id="frequency"><option>5</option><option>8</option><option selected>10</option></select></label>
+                        <label>功率（%）<input id="power" type="number" min="0" max="100" step="1" value="1" placeholder="0–100" required></label>
+                    </div>
+                    <div class="laser-buttons">
+                        <button id="emit" type="button" disabled>设置参数并出光</button>
+                        <button id="stop" class="stop-button" type="button" disabled>关光</button>
+                        <button id="internal" type="button" disabled>切换为内控</button>
+                        <button id="external" type="button" disabled>切换为外控</button>
+                    </div>
+                    <p id="notice" role="status" hidden></p>
+                </div>
+            </details>
+        </aside>
+    </main>
+</body>
+</html>
